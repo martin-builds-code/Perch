@@ -26,6 +26,8 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "main": false,
+      "aero-prod-001-consolidation": false,
       "r05-adaptive-enrichment": false,
       "stage-3a-display-redesign": false,
       "stage-2a-live-data": false,

@@ -7,7 +7,11 @@ import {
   LocalEnrichmentDeferral,
 } from './enrichmentService.js';
 import { EnrichmentError, validateLookup } from './hexdb.js';
-import { adaptiveEnabled, R05_BRANCH } from './adaptiveCoordinator.js';
+import {
+  adaptiveEnabled,
+  R05_BRANCH,
+  R05_PRODUCTION_PROJECT,
+} from './adaptiveCoordinator.js';
 import {
   adaptiveEnrichmentService,
   AdaptiveDeferral,
@@ -42,7 +46,9 @@ export async function handleAuthenticatedEnrichment(
     if (
       !r05 &&
       (process.env.AERO_R05_ENABLED === 'true' ||
-        process.env.VERCEL_GIT_COMMIT_REF === R05_BRANCH)
+        process.env.VERCEL_GIT_COMMIT_REF === R05_BRANCH ||
+        (process.env.VERCEL_ENV === 'production' &&
+          process.env.VERCEL_PROJECT_ID === R05_PRODUCTION_PROJECT))
     )
       throw new AdaptiveDeferral('coordination-unavailable', 30_000);
     if (req.method !== 'GET') throw new EnrichmentError('invalid-request');

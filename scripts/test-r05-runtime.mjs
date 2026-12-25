@@ -239,6 +239,35 @@ try {
     401,
   );
   checks++;
+  Object.assign(process.env, {
+    VERCEL_ENV: 'production',
+    VERCEL_TARGET_ENV: 'production',
+    VERCEL_PROJECT_ID: 'prj_Esh3e64v7aYtnf0vP7i5gzcipDnO',
+    VERCEL_GIT_COMMIT_REF: 'main',
+    AERO_PRODUCTION_LIVE_ENABLED: 'true',
+    AERO_R05_COORDINATOR_SECRET: 'a'.repeat(64),
+  });
+  assert.equal((await nativeFetch(base + '/api/enrichment' + route)).status, 401);
+  const production = await nativeFetch(base + '/api/enrichment' + route, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(production.status, 200);
+  const productionBody = await production.json();
+  assert.equal(productionBody.data.origin.code, 'DUB');
+  assert.equal(productionBody.diagnostic.upstreamRequestsStarted, 0);
+  assert.equal(calls, 1);
+  checks += 2;
+  delete process.env.AERO_R05_ENABLED;
+  const disabledCoordinator = await nativeFetch(base + '/api/enrichment' + route, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(disabledCoordinator.status, 503);
+  assert.equal(
+    (await disabledCoordinator.json()).failure.reason,
+    'coordination-unavailable',
+  );
+  assert.equal(calls, 1);
+  checks++;
   assert.doesNotMatch(
     JSON.stringify(body),
     /latitude|longitude|credential|secret|p_secret/,

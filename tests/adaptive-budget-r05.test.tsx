@@ -21,6 +21,7 @@ import {
   createCoordinator,
   R05_BRANCH,
   R05_PROJECT,
+  R05_PRODUCTION_PROJECT,
 } from '../server/adaptiveCoordinator';
 import { EnrichmentError, fetchHexdb } from '../server/hexdb';
 import { verifiedAdaptiveDeferral } from '../src/adaptiveFailure';
@@ -221,6 +222,32 @@ test('only the exact R05 Preview can opt into the shared path', () => {
   ])
     assert.equal(adaptiveEnabled({ ...e, ...change }), false);
   assert.throws(() => createCoordinator({}));
+});
+test('Production requires the original project, main, and explicit opt-in', () => {
+  const env = {
+    VERCEL: '1',
+    VERCEL_ENV: 'production',
+    VERCEL_TARGET_ENV: 'production',
+    VERCEL_PROJECT_ID: R05_PRODUCTION_PROJECT,
+    VERCEL_GIT_COMMIT_REF: 'main',
+    AERO_R05_SOURCE_BRANCH: 'main',
+    AERO_PRODUCTION_LIVE_ENABLED: 'true',
+    AERO_R05_ENABLED: 'true',
+  };
+  assert.equal(adaptiveEnabled(env), true);
+  assert.equal(adaptiveEnabled({ ...env, VERCEL_GIT_COMMIT_REF: undefined }), true);
+  for (const change of [
+    { VERCEL_PROJECT_ID: R05_PROJECT },
+    { VERCEL_GIT_COMMIT_REF: 'release-r05-production' },
+    { VERCEL_GIT_COMMIT_REF: 'aero-prod-001-consolidation' },
+    { VERCEL_TARGET_ENV: 'preview' },
+    { VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: 'preview', VERCEL_GIT_COMMIT_REF: R05_BRANCH },
+    { AERO_R05_ENABLED: undefined },
+    { AERO_PRODUCTION_LIVE_ENABLED: undefined },
+    { VERCEL_GIT_COMMIT_REF: undefined, AERO_R05_SOURCE_BRANCH: undefined },
+  ]) {
+    assert.equal(adaptiveEnabled({ ...env, ...change }), false);
+  }
 });
 test('simultaneous viewers/instances admit exactly one provider request and coalesce via cache', async () => {
   const h = harness();
