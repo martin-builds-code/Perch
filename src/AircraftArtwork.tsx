@@ -22,7 +22,7 @@ function Layer({
   const frame = frameFor(asset);
   // Only the raster's verified transparent padding is framed away. The source
   // artwork remains byte-identical; SVG meet scaling preserves its proportions.
-  return failed ? null : (
+  return failed ? <span className="artwork-placeholder">Illustration unavailable</span> : (
     <svg
       className={className}
       viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.height}`}

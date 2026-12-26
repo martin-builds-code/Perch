@@ -1,0 +1,884 @@
+[
+  {
+    "src": "/aircraft/a321neo-exs.png",
+    "webp": "/aircraft/a321neo-exs.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 10,
+      "y": 158,
+      "width": 1758,
+      "height": 610
+    },
+    "placement": {
+      "regular": {
+        "width": 600,
+        "left": 52,
+        "top": 150
+      },
+      "compact": {
+        "width": 400,
+        "left": 286,
+        "top": 126
+      }
+    },
+    "typeCodes": [
+      "A21N"
+    ],
+    "brandCode": "EXS",
+    "id": "a21n-exs",
+    "status": "pilot-owner-approved",
+    "files": [
+      {
+        "path": "replay/public/aircraft/a321neo-exs.png",
+        "sha256": "720dd73fb8d99ab783efc365c2437a321247aab607272732fe27d33093fa439e",
+        "bytes": 723805
+      },
+      {
+        "path": "replay/public/aircraft/a321neo-exs.webp",
+        "sha256": "451da3a2fd6e53941e3f37213dfb6101b8f77bda14fd79a9b1415636f78f2916",
+        "bytes": 127212
+      }
+    ],
+    "approval": "preview",
+    "label": "a21n-exs"
+  },
+  {
+    "src": "/aircraft/a21n-ezy.png",
+    "webp": "/aircraft/a21n-ezy.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 10,
+      "y": 158,
+      "width": 1758,
+      "height": 610
+    },
+    "placement": {
+      "regular": {
+        "width": 600,
+        "left": 52,
+        "top": 150
+      },
+      "compact": {
+        "width": 400,
+        "left": 286,
+        "top": 126
+      }
+    },
+    "typeCodes": [
+      "A21N"
+    ],
+    "brandCode": "EZY",
+    "id": "a21n-ezy",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/a21n-ezy.png",
+        "sha256": "1939c3463f22a5d3d7cdbce3949e71bcc59e457f00a322562b342b011ef1e227",
+        "bytes": 769216
+      },
+      {
+        "path": "replay/public/aircraft/a21n-ezy.webp",
+        "sha256": "750344b7d4a7c610808fcc4a4561273a1b6c143d7714e97a63a8d0a29f68f843",
+        "bytes": 153680
+      }
+    ],
+    "approval": "preview",
+    "label": "a21n-ezy"
+  },
+  {
+    "src": "/aircraft/a321neo-neutral.png",
+    "webp": "/aircraft/a321neo-neutral.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 10,
+      "y": 158,
+      "width": 1758,
+      "height": 610
+    },
+    "placement": {
+      "regular": {
+        "width": 600,
+        "left": 52,
+        "top": 150
+      },
+      "compact": {
+        "width": 400,
+        "left": 286,
+        "top": 126
+      }
+    },
+    "typeCodes": [
+      "A21N"
+    ],
+    "brandCode": "NEUTRAL",
+    "id": "a21n-neutral",
+    "status": "pilot-owner-approved",
+    "files": [
+      {
+        "path": "replay/public/aircraft/a321neo-neutral.png",
+        "sha256": "0d633bbccc4a021391e7cc7ed93372d118503fd98a2dfb13f1feaee6b37b67ec",
+        "bytes": 727357
+      },
+      {
+        "path": "replay/public/aircraft/a321neo-neutral.webp",
+        "sha256": "d37f44fa6d0f73103fc7c8357d629e78360305db5313747924694d123cdbc3fd",
+        "bytes": 121192
+      }
+    ],
+    "approval": "preview",
+    "label": "a21n-neutral"
+  },
+  {
+    "src": "/aircraft/a319-ezy.png",
+    "webp": "/aircraft/a319-ezy.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 92,
+      "y": 57,
+      "width": 1592,
+      "height": 763
+    },
+    "placement": {
+      "regular": {
+        "width": 442,
+        "left": 125,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "A319"
+    ],
+    "brandCode": "EZY",
+    "id": "a319-ezy",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/a319-ezy.png",
+        "sha256": "615a09138fa8771a521619425e23e494f2819cd9fde6c0939da32901e5fc102b",
+        "bytes": 805389
+      },
+      {
+        "path": "replay/public/aircraft/a319-ezy.webp",
+        "sha256": "f467f01796a6135c198681620bcb5894b35843f159f4235f5bbfc5fc15d121bf",
+        "bytes": 141722
+      }
+    ],
+    "approval": "preview",
+    "label": "a319-ezy"
+  },
+  {
+    "src": "/aircraft/a319-neutral.png",
+    "webp": "/aircraft/a319-neutral.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 92,
+      "y": 57,
+      "width": 1592,
+      "height": 763
+    },
+    "placement": {
+      "regular": {
+        "width": 442,
+        "left": 125,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "A319"
+    ],
+    "brandCode": "NEUTRAL",
+    "id": "a319-neutral",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/a319-neutral.png",
+        "sha256": "dab578dd1fd8831693effbef450f631f3bfbc94f9e543a53e24f579ced02be25",
+        "bytes": 793469
+      },
+      {
+        "path": "replay/public/aircraft/a319-neutral.webp",
+        "sha256": "b1dd33434b2c5c69d530af4dbcc565534cf014885ccf67d3df860ffc66e5f312",
+        "bytes": 110006
+      }
+    ],
+    "approval": "preview",
+    "label": "a319-neutral"
+  },
+  {
+    "src": "/aircraft/a320-ezy.png",
+    "webp": "/aircraft/a320-ezy.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 31,
+      "y": 100,
+      "width": 1687,
+      "height": 696
+    },
+    "placement": {
+      "regular": {
+        "width": 513,
+        "left": 89,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "A320"
+    ],
+    "brandCode": "EZY",
+    "id": "a320-ezy",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/a320-ezy.png",
+        "sha256": "5a1de6bea759ac70eff64eacb10a56fb3513a46da14d4a50df3d260a030e29d0",
+        "bytes": 827185
+      },
+      {
+        "path": "replay/public/aircraft/a320-ezy.webp",
+        "sha256": "45836dfd9c857d6f0f531e4718f42fa7a080b73536c4c01ba479e5c1241e24a9",
+        "bytes": 164128
+      }
+    ],
+    "approval": "preview",
+    "label": "a320-ezy"
+  },
+  {
+    "src": "/aircraft/a320-neutral.png",
+    "webp": "/aircraft/a320-neutral.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 31,
+      "y": 100,
+      "width": 1687,
+      "height": 696
+    },
+    "placement": {
+      "regular": {
+        "width": 513,
+        "left": 89,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "A320"
+    ],
+    "brandCode": "NEUTRAL",
+    "id": "a320-neutral",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/a320-neutral.png",
+        "sha256": "1d6ea989c59e1bb7933eb28e4c0fa0d62f97ea02442357ed0213df094b986e2b",
+        "bytes": 826375
+      },
+      {
+        "path": "replay/public/aircraft/a320-neutral.webp",
+        "sha256": "c05221b7a33309cc6bccc7f88a4d9244e240505d79738722e3bdf09f91eabe2a",
+        "bytes": 144012
+      }
+    ],
+    "approval": "preview",
+    "label": "a320-neutral"
+  },
+  {
+    "src": "/aircraft/a320-sht.png",
+    "webp": "/aircraft/a320-sht.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 31,
+      "y": 100,
+      "width": 1687,
+      "height": 696
+    },
+    "placement": {
+      "regular": {
+        "width": 513,
+        "left": 89,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "A320"
+    ],
+    "brandCode": "SHT",
+    "id": "a320-sht",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/a320-sht.png",
+        "sha256": "bc353cc20b9f00368189984a4487578f1f52489e9148447553c63c811ed8f625",
+        "bytes": 1033850
+      },
+      {
+        "path": "replay/public/aircraft/a320-sht.webp",
+        "sha256": "a0c1ebcd232b4d5c9a6bc2eecfedaa100172ff10a19363fc7353432311d98b05",
+        "bytes": 220712
+      }
+    ],
+    "approval": "preview",
+    "label": "a320-sht"
+  },
+  {
+    "src": "/aircraft/belugaxl-airbus.png",
+    "webp": "/aircraft/belugaxl-airbus.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 12,
+      "y": 130,
+      "width": 1751,
+      "height": 641
+    },
+    "placement": {
+      "regular": {
+        "width": 520,
+        "left": 86,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "A337"
+    ],
+    "brandCode": "AIRBUS",
+    "typeDefault": true,
+    "id": "a337-airbus",
+    "status": "pilot-owner-approved",
+    "files": [
+      {
+        "path": "replay/public/aircraft/belugaxl-airbus.png",
+        "sha256": "0d128cee6d5c81ee17c13482c9e4df155b48c4cc632010d6361ed2aa3aa43f5b",
+        "bytes": 925862
+      },
+      {
+        "path": "replay/public/aircraft/belugaxl-airbus.webp",
+        "sha256": "2f9cd1fdb64f64a4b660ca7e65bc9e6ab224768f35cef9916297d9db2efe542a",
+        "bytes": 130256
+      }
+    ],
+    "approval": "preview",
+    "label": "a337-airbus"
+  },
+  {
+    "src": "/aircraft/at76-eai.png",
+    "webp": "/aircraft/at76-eai.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 23,
+      "y": 129,
+      "width": 1722,
+      "height": 565
+    },
+    "placement": {
+      "regular": {
+        "width": 565,
+        "left": 63,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "AT76"
+    ],
+    "brandCode": "EAI",
+    "id": "at76-eai",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/at76-eai.png",
+        "sha256": "8e74ae0d95ea6a9ffa261873d36d26aeccac3b90a8fc69519e767f261581d19b",
+        "bytes": 794542
+      },
+      {
+        "path": "replay/public/aircraft/at76-eai.webp",
+        "sha256": "3116f2ccd4e0ca5e3d1868389cfa643f79a78c95bd41487f564300df0caf3b7c",
+        "bytes": 128062
+      }
+    ],
+    "approval": "preview",
+    "label": "at76-eai"
+  },
+  {
+    "src": "/aircraft/at76-neutral.png",
+    "webp": "/aircraft/at76-neutral.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 23,
+      "y": 129,
+      "width": 1722,
+      "height": 565
+    },
+    "placement": {
+      "regular": {
+        "width": 565,
+        "left": 63,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "AT76"
+    ],
+    "brandCode": "NEUTRAL",
+    "id": "at76-neutral",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/at76-neutral.png",
+        "sha256": "d7c5eaa16238cbfd563291f2a337fb9be3a64033ca018fda3b296f14b7aaa74e",
+        "bytes": 765199
+      },
+      {
+        "path": "replay/public/aircraft/at76-neutral.webp",
+        "sha256": "12100363f8a5a10c62ff46d6557ea90a3e645b987620dc091c0dac97dbc25e88",
+        "bytes": 121780
+      }
+    ],
+    "approval": "preview",
+    "label": "at76-neutral"
+  },
+  {
+    "src": "/aircraft/b38m-neutral.png",
+    "webp": "/aircraft/b38m-neutral.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 15,
+      "y": 95,
+      "width": 1744,
+      "height": 685
+    },
+    "placement": {
+      "regular": {
+        "width": 539,
+        "left": 76,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "B38M"
+    ],
+    "brandCode": "NEUTRAL",
+    "id": "b38m-neutral",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/b38m-neutral.png",
+        "sha256": "4a5e414c28f2a03a91714d1cf6b4c0b6e500d9b4df0bd1702acb9f8c1c4c0aff",
+        "bytes": 917894
+      },
+      {
+        "path": "replay/public/aircraft/b38m-neutral.webp",
+        "sha256": "d86ff89a49ada6d3d9fe4a0fae899fe295a8808e722959c63746e8118cee319c",
+        "bytes": 217816
+      }
+    ],
+    "approval": "preview",
+    "label": "b38m-neutral"
+  },
+  {
+    "src": "/aircraft/b38m-ryr.png",
+    "webp": "/aircraft/b38m-ryr.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 15,
+      "y": 95,
+      "width": 1744,
+      "height": 685
+    },
+    "placement": {
+      "regular": {
+        "width": 539,
+        "left": 76,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "B38M"
+    ],
+    "brandCode": "RYR",
+    "id": "b38m-ryr",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/b38m-ryr.png",
+        "sha256": "b04742a5bf1dfe28510ef83384033c71d05bfa6509cb48a69b435554b5b4397a",
+        "bytes": 829105
+      },
+      {
+        "path": "replay/public/aircraft/b38m-ryr.webp",
+        "sha256": "843610cc0544eb9461f267f14f25ad2a89d2f9979e6403c6faff4fba53a82290",
+        "bytes": 169182
+      }
+    ],
+    "approval": "preview",
+    "label": "b38m-ryr"
+  },
+  {
+    "src": "/aircraft/737-800-exs.png",
+    "webp": "/aircraft/737-800-exs.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 28,
+      "y": 108,
+      "width": 1708,
+      "height": 668
+    },
+    "placement": {
+      "regular": {
+        "width": 565,
+        "left": 62,
+        "top": 150
+      },
+      "compact": {
+        "width": 426,
+        "left": 260,
+        "top": 99
+      }
+    },
+    "typeCodes": [
+      "B738"
+    ],
+    "brandCode": "EXS",
+    "id": "b738-exs",
+    "status": "pilot-owner-approved",
+    "files": [
+      {
+        "path": "replay/public/aircraft/737-800-exs.png",
+        "sha256": "917d62fe712dab0317e70136cc863bfb2a68c1822a0884626b912f9eef8ec037",
+        "bytes": 801933
+      },
+      {
+        "path": "replay/public/aircraft/737-800-exs.webp",
+        "sha256": "c72a871a7feb71a540d58996ea703cc3f28b01e42ff5d849a05ce58a0748ee1b",
+        "bytes": 141626
+      }
+    ],
+    "approval": "preview",
+    "label": "b738-exs"
+  },
+  {
+    "src": "/aircraft/737-800-neutral.png",
+    "webp": "/aircraft/737-800-neutral.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 28,
+      "y": 108,
+      "width": 1708,
+      "height": 668
+    },
+    "placement": {
+      "regular": {
+        "width": 565,
+        "left": 62,
+        "top": 150
+      },
+      "compact": {
+        "width": 426,
+        "left": 260,
+        "top": 99
+      }
+    },
+    "typeCodes": [
+      "B738"
+    ],
+    "brandCode": "NEUTRAL",
+    "id": "b738-neutral",
+    "status": "pilot-owner-approved",
+    "files": [
+      {
+        "path": "replay/public/aircraft/737-800-neutral.png",
+        "sha256": "04dcc43539b04341040d3ab74cc04451ccbbe16a6bc02b3a9dfe5b0ca6893e2f",
+        "bytes": 778656
+      },
+      {
+        "path": "replay/public/aircraft/737-800-neutral.webp",
+        "sha256": "905f06cf4c014917533c05828966996faf0cdd36f079297089754e91e403eb54",
+        "bytes": 177544
+      }
+    ],
+    "approval": "preview",
+    "label": "b738-neutral"
+  },
+  {
+    "src": "/aircraft/737-800-ryr.png",
+    "webp": "/aircraft/737-800-ryr.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 28,
+      "y": 108,
+      "width": 1708,
+      "height": 668
+    },
+    "placement": {
+      "regular": {
+        "width": 565,
+        "left": 62,
+        "top": 150
+      },
+      "compact": {
+        "width": 426,
+        "left": 260,
+        "top": 99
+      }
+    },
+    "typeCodes": [
+      "B738"
+    ],
+    "brandCode": "RYR",
+    "id": "b738-ryr",
+    "status": "pilot-owner-approved",
+    "files": [
+      {
+        "path": "replay/public/aircraft/737-800-ryr.png",
+        "sha256": "9e8a2024c389fe19943c1f437428874c14457333f5a7996d614bd3a1bd1affa0",
+        "bytes": 821107
+      },
+      {
+        "path": "replay/public/aircraft/737-800-ryr.webp",
+        "sha256": "0db61bb1d4b90cb29a03de4110a2cb6417f28514cd58e512bb08229752e0e795",
+        "bytes": 176450
+      }
+    ],
+    "approval": "preview",
+    "label": "b738-ryr"
+  },
+  {
+    "src": "/aircraft/e145-log.png",
+    "webp": "/aircraft/e145-log.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 7,
+      "y": 141,
+      "width": 1743,
+      "height": 565
+    },
+    "placement": {
+      "regular": {
+        "width": 565,
+        "left": 63,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "E145"
+    ],
+    "brandCode": "LOG",
+    "id": "e145-log",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/e145-log.png",
+        "sha256": "85a90bd3eab6e134928b1bf8fedaa89db840b756f6aa88a1df3ccb0c861ad567",
+        "bytes": 649614
+      },
+      {
+        "path": "replay/public/aircraft/e145-log.webp",
+        "sha256": "f7b11323b2ab21952363e2b88f1299ef759cb10286445c5746a38f249b30544b",
+        "bytes": 123710
+      }
+    ],
+    "approval": "preview",
+    "label": "e145-log"
+  },
+  {
+    "src": "/aircraft/e145-neutral.png",
+    "webp": "/aircraft/e145-neutral.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 7,
+      "y": 141,
+      "width": 1743,
+      "height": 565
+    },
+    "placement": {
+      "regular": {
+        "width": 565,
+        "left": 63,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "E145"
+    ],
+    "brandCode": "NEUTRAL",
+    "id": "e145-neutral",
+    "status": "batch1-preview-candidate",
+    "files": [
+      {
+        "path": "replay/public/aircraft/e145-neutral.png",
+        "sha256": "b7aa19756e14ce386e58cc6a4e38394cc1a722c919bbd1dabfeb10238f1bce83",
+        "bytes": 630784
+      },
+      {
+        "path": "replay/public/aircraft/e145-neutral.webp",
+        "sha256": "c2e18095c842633c70a8c7e71cd3f2f1c8e462b0031ccf69f650b98c8610ac1c",
+        "bytes": 123216
+      }
+    ],
+    "approval": "preview",
+    "label": "e145-neutral"
+  },
+  {
+    "src": "/aircraft/generic-helicopter.png",
+    "webp": "/aircraft/generic-helicopter.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 29,
+      "y": 57,
+      "width": 1728,
+      "height": 786
+    },
+    "placement": {
+      "regular": {
+        "width": 465,
+        "left": 113,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 85
+      }
+    },
+    "typeCodes": [],
+    "brandCode": "NEUTRAL",
+    "families": [
+      "helicopter"
+    ],
+    "id": "generic-helicopter",
+    "status": "pilot-owner-approved",
+    "files": [
+      {
+        "path": "replay/public/aircraft/generic-helicopter.png",
+        "sha256": "c5612f8e3d7571ed54818257af8dcb2fbdaba7fdb8601bb678a17421e700f414",
+        "bytes": 1225233
+      },
+      {
+        "path": "replay/public/aircraft/generic-helicopter.webp",
+        "sha256": "0e0972d5f7344ae4b3b3e59207f4f1315e25d2b0f59f5d191b844813f5de181f",
+        "bytes": 280138
+      }
+    ],
+    "approval": "preview",
+    "label": "generic-helicopter"
+  },
+  {
+    "src": "/aircraft/chinook.png",
+    "webp": "/aircraft/chinook.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 5,
+      "y": 152,
+      "width": 1764,
+      "height": 604
+    },
+    "placement": {
+      "regular": {
+        "width": 565,
+        "left": 62,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 100
+      }
+    },
+    "typeCodes": [
+      "H47"
+    ],
+    "brandCode": "NEUTRAL",
+    "id": "h47-neutral",
+    "status": "pilot-owner-approved",
+    "files": [
+      {
+        "path": "replay/public/aircraft/chinook.png",
+        "sha256": "8d2de349c96df30a1af11f1fb033b86b5d481d16f89411f26e0bf15da5443a2f",
+        "bytes": 739479
+      },
+      {
+        "path": "replay/public/aircraft/chinook.webp",
+        "sha256": "df3bae216f64f123b994c0851c3d337dc356305e657014ead38e61fd4a3ff01b",
+        "bytes": 118004
+      }
+    ],
+    "approval": "preview",
+    "label": "h47-neutral"
+  }
+]

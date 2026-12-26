@@ -99,6 +99,7 @@ export function normaliseHexdb(
       flag === 'EZY'
     )
       data.operator = 'easyJet';
+    if (data.operator === 'easyJet') data.artworkOperatorCode = 'EZY';
     if (
       owner &&
       /^(ryanair(?: dac| ltd| limited)?|malta air(?: limited)?)$/.test(
@@ -107,6 +108,9 @@ export function normaliseHexdb(
       ['RYR', 'MAY'].includes(flag ?? '')
     )
       data.operator = 'Ryanair';
+    if (data.operator === 'Ryanair' && flag === 'RYR' && owner &&
+        /^(ryanair(?: dac| ltd| limited)?)$/.test(owner))
+      data.artworkOperatorCode = 'RYR';
     return Object.keys(data).length ? data : null;
   }
   if (value.callsign !== callsign)

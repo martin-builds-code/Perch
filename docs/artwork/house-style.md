@@ -11,7 +11,7 @@
 - Bright white and silver fuselage, dominant red striping, restrained navy **only within light-coloured silhouette**. Match tail red panel, white/silver diagonal, navy inner area and engine red rings.
 - Natural sunlight from upper left with gentle metallic highlights, consistent shading and panel-line density.
 - Flying aircraft in a right-facing three-quarter perspective, with recognizable wing/engine arrangement; retain transparent padding.
-- No names, logos, registrations, writing, real-world airline liveries, rendered sky, clouds or drop shadows in aircraft PNG.
+- Baseline artwork excludes names, logos, registrations, writing and real-world liveries. AERO-ART-001 permits the supplied operator-inspired catalogue only in its isolated Preview. It requires exact type and confirmed presentation evidence, with the approved Airbus default for A337. No rendered sky, clouds or drop shadows.
 - Clouds belong in separate low-horizon transparent assets and should be layered independently on actual card colour #162E3E; outer dashboard colour #081925.
 - Do not stretch aircraft nonuniformly; set CSS `object-fit: contain`; reserve aircraft image region away from long model names and data labels.
 - Preview scale and performance on Safari / iPad Air 2 before integration; no app modifications or deployment authorized by this pack.

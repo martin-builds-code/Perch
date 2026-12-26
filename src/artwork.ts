@@ -17,13 +17,15 @@ export interface ArtworkAsset {
   height: number;
   typeCodes?: string[];
   families?: string[];
+  brandCode?: string;
+  typeDefault?: boolean;
   frame?: { x: number; y: number; width: number; height: number };
   // One presentation-only placement per viewport, shared by every layout mode.
   placement?: { regular: ArtworkPlacement; compact: ArtworkPlacement };
 }
 export interface ArtworkManifest {
   version: number;
-  aircraft: ArtworkAsset[];
+  aircraft: readonly ArtworkAsset[];
   clouds: ArtworkAsset;
 }
 export const artworkManifest: ArtworkManifest = suppliedManifest;
@@ -52,11 +54,12 @@ export function secondaryName(a: Aircraft) {
 
 export function approvedAsset(
   asset: ArtworkAsset | undefined,
+  preview = false,
 ): asset is ArtworkAsset {
   const frame = asset?.frame;
   return (
     !!asset &&
-    asset.approval === 'approved' &&
+    (asset.approval === 'approved' || (preview && asset.approval === 'preview')) &&
     Number.isInteger(asset.width) &&
     Number.isInteger(asset.height) &&
     asset.width > 0 &&
@@ -75,8 +78,9 @@ export function approvedAsset(
   );
 }
 
-export function artworkFor(a: Aircraft, manifest = artworkManifest) {
-  const approved = manifest.aircraft.filter(approvedAsset);
+export function artworkFor(a: Aircraft, manifest = artworkManifest, catalogue = false) {
+  if (catalogue) return catalogueArtworkFor(a, manifest);
+  const approved = manifest.aircraft.filter(asset => approvedAsset(asset));
   const a380 =
     a.typeCode === 'A388' || /^Airbus A380(?:[-\s]|$)/i.test(aircraftName(a));
   // The generic jet is an intentionally universal visual placeholder. It never
@@ -87,6 +91,67 @@ export function artworkFor(a: Aircraft, manifest = artworkManifest) {
       : undefined) ??
     approved.find((asset) => asset.id === 'generic-narrow-body')
   );
+}
+
+// Pilot only: neither a callsign nor a display operator name is proof of livery.
+const confirmedOperatorNames: Readonly<Record<string, readonly string[]>> = {
+  EXS: ['jet2', 'jet2.com'],
+  RYR: ['ryanair'],
+  EZY: ['easyjet', 'easyjet uk'],
+  SHT: ['british airways', 'british airways shuttle'],
+  LOG: ['loganair'],
+  EAI: ['emerald airlines'], // owner-approved Aer Lingus Regional presentation
+};
+export function confirmedPresentationBrand(a: Aircraft): string | null {
+  const e = a.presentationBrand;
+  if (!e || e.confidence !== 'confirmed' || e.source !== 'verified-operator') return null;
+  if (typeof e.code !== 'string') return null;
+  const brand = e.code.trim().toUpperCase();
+  const operator = (a.operator ?? '').trim().toLowerCase();
+  return confirmedOperatorNames[brand]?.includes(operator) ? brand : null;
+}
+// FAA JO 7360.1K (2025): deliberately small verified pilot code set.
+const helicopterCodes = new Set(['H47','H46','EC35','EC45','R44','B407']);
+const knownNonHelicopterCodes = new Set(['A320','A337','A3ST','A332','A333','A388','A21N','A321','A20N','A319','E145','AT76','B738','B38M','B744','E190','V22']);
+function normalizedType(code?: string | null): string | null {
+  return code?.trim().toUpperCase() || null;
+}
+export function positivelyIdentifiedHelicopter(a: Aircraft): boolean {
+  const type = normalizedType(a.typeCode);
+  if (type && helicopterCodes.has(type)) return true;
+  if (type && knownNonHelicopterCodes.has(type)) return false;
+  const e = a.categoryEvidence;
+  return !!e && e.category === 'helicopter' && e.confidence === 'confirmed' &&
+    e.source === 'verified-type-classification' && normalizedType(e.typeCode) === type;
+}
+export function catalogueArtworkFor(a: Aircraft, manifest = artworkManifest) {
+  const approved = manifest.aircraft.filter(asset => approvedAsset(asset, true));
+  const type = normalizedType(a.typeCode);
+  const exact = (type ? approved.filter(asset => asset.typeCodes?.includes(type)) : []);
+  // Sole explicit pilot exception: A337 uses its Airbus livery by type.
+  if (type === 'A337') {
+    const defaults = exact.filter(asset => asset.typeDefault && asset.brandCode === 'AIRBUS');
+    if (defaults.length === 1) return defaults[0];
+  }
+  const brand = confirmedPresentationBrand(a);
+  const branded = brand ? exact.filter(asset => asset.brandCode === brand) : [];
+  const neutral = exact.filter(asset => !asset.brandCode || asset.brandCode === 'NEUTRAL');
+  // Ambiguous or missing brand: never select an arbitrary branded asset.
+  if (branded.length === 1) return branded[0];
+  if (neutral.length === 1) return neutral[0];
+  // Category-specific fallback only when independently identified. If the
+  // helicopter artwork is missing, omit art rather than show a passenger jet.
+  if (positivelyIdentifiedHelicopter(a)) {
+    const helicopter = approved.filter(asset => asset.id === 'generic-helicopter' &&
+      asset.families?.includes('helicopter') && (!asset.brandCode || asset.brandCode === 'NEUTRAL'));
+    return helicopter.length === 1 ? helicopter[0] : undefined;
+  }
+  // Preserve original A380 model-name fallback only in absence of a type code.
+  if (!type && /^Airbus A380(?:[-\s]|$)/i.test(aircraftName(a))) {
+    const a380 = approved.find(asset => asset.id === 'airbus-a380-800' && !asset.brandCode);
+    if (a380) return a380;
+  }
+  return approved.find(asset => asset.id === 'generic-narrow-body' && !asset.brandCode);
 }
 
 export function prominentRoute(a: Aircraft) {
