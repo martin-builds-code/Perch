@@ -4,6 +4,7 @@ import { createRouteDiagnostics } from './routeDiagnostics';
 import RouteTrialDisplay from './RouteTrialDisplay';
 import { useEffect, useRef, useState } from 'react';
 import { Display } from './App';
+import { catalogueManifest } from './catalogueManifest';
 import { createPoller, liveScene } from './live';
 import { createEnricher } from './enrichment';
 import type { EnrichmentBudget } from './enrichment';
@@ -227,6 +228,8 @@ export default function LiveApp({
   return (
     <Display
       scene={display.scene}
+      manifest={catalogueManifest}
+      catalogue
       live
       enrichmentCredit={display.credited}
       diagnosticControl={

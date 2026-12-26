@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import LiveApp from "./LiveApp";
 import { DEFAULT_QUIET, readQuiet, sleeping, validQuiet } from "./quietHours";
 import type { QuietHours } from "./quietHours";
-export default function Appliance() {
+export default function Appliance({ children }: { children?: ReactNode } = {}) {
   const [auth, setAuth] = useState<"checking" | "yes" | "no" | "offline">(
     "checking",
   );
@@ -186,6 +186,7 @@ export default function Appliance() {
         </form>
       </main>
     );
+  if (children) return <>{children}</>;
   return (
     <>
       {routeTrialUntil ? (

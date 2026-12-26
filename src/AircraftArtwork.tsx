@@ -20,26 +20,34 @@ function Layer({
   const [failed, setFailed] = useState(false);
   const [png, setPng] = useState(false);
   const frame = frameFor(asset);
-  // Only the raster's verified transparent padding is framed away. The source
-  // artwork remains byte-identical; SVG meet scaling preserves its proportions.
-  return failed ? null : (
-    <svg
+  return failed ? (
+    <span className="artwork-placeholder">Illustration unavailable</span>
+  ) : (
+    <div
       className={className}
-      viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.height}`}
-      preserveAspectRatio="xMaxYMax meet"
-      aria-hidden="true"
-      focusable="false"
+      style={{
+        inset: 'auto 0 0 auto',
+        height: 'auto',
+        aspectRatio: frame.width / frame.height,
+        overflow: 'hidden',
+      }}
     >
-      <image
-        href={!png && asset.webp ? asset.webp : asset.src!}
-        width={asset.width}
-        height={asset.height}
+      <img
+        src={!png && asset.webp ? asset.webp : asset.src!}
+        alt=""
+        style={{
+          position: 'absolute',
+          left: `${-100 * frame.x / frame.width}%`,
+          top: `${-100 * frame.y / frame.height}%`,
+          width: `${100 * asset.width / frame.width}%`,
+          height: `${100 * asset.height / frame.height}%`,
+        }}
         onError={() => {
           if (!png && asset.webp) setPng(true);
           else setFailed(true);
         }}
       />
-    </svg>
+    </div>
   );
 }
 export function AircraftArtwork({ asset }: { asset?: ArtworkAsset }) {

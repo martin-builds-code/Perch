@@ -162,13 +162,15 @@ function Primary({
   aircraft,
   delayed,
   manifest,
+  catalogue,
 }: {
   aircraft: Aircraft;
   delayed: boolean;
   manifest: ArtworkManifest;
+  catalogue: boolean;
 }) {
   const name = aircraftName(aircraft);
-  const asset = artworkFor(aircraft, manifest);
+  const asset = artworkFor(aircraft, manifest, catalogue);
   const frame = asset?.frame ?? asset;
   // One placement for each artwork/viewport, independent of secondary count,
   // route availability, and the height of the expanded information region.
@@ -220,7 +222,8 @@ function Primary({
           className={
             'aircraft-card ' +
             (prominentRoute(aircraft) ? 'has-route' : 'no-route') +
-            (composition ? ' composed-artwork' : '')
+            (composition ? ' composed-artwork' : '') +
+            (catalogue ? ' catalogue-composition' : '')
           }
           style={placement}
         >
@@ -319,6 +322,8 @@ export function Display({
   enrichmentCredit = false,
   diagnosticControl,
   manifest = artworkManifest,
+  catalogue = false,
+  demoControls,
 }: {
   scene: Scene;
   index?: number;
@@ -326,6 +331,8 @@ export function Display({
   enrichmentCredit?: boolean;
   diagnosticControl?: ReactNode;
   manifest?: ArtworkManifest;
+  catalogue?: boolean;
+  demoControls?: ReactNode;
 }) {
   const secondaries = scene.primary
     ? scene.secondary
@@ -360,6 +367,7 @@ export function Display({
               aircraft={scene.primary}
               delayed={scene.state === 'delayed'}
               manifest={manifest}
+              catalogue={catalogue}
             />
           ) : (
             <Empty
@@ -414,7 +422,7 @@ export function Display({
                 </>
               ) : null}
             </span>
-          ) : (
+          ) : demoControls ?? (
             <div
               className="scene-track"
               aria-label={'Demo scenario: ' + scene.label}

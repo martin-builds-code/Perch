@@ -13,9 +13,19 @@ const live =
   ) === 'live';
 const reviewing =
   window.location.pathname.replace(/\/$/, '') === '/route-review';
+declare const __AERO_ART_PREVIEW__: boolean;
+const ArtworkPreview = __AERO_ART_PREVIEW__
+  ? lazy(() => import('./ArtworkPreview'))
+  : null;
 const RouteReview = lazy(() => import('./RouteReview'));
 createRoot(document.getElementById('root')!).render(
-  reviewing ? (
+  ArtworkPreview ? (
+    <Appliance>
+      <Suspense fallback={<p>Loading aircraft catalogue…</p>}>
+        <ArtworkPreview />
+      </Suspense>
+    </Appliance>
+  ) : reviewing ? (
     <Suspense fallback={<p>Loading route review…</p>}>
       <RouteReview />
     </Suspense>
