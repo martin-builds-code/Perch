@@ -14,10 +14,12 @@ const live =
 const reviewing =
   window.location.pathname.replace(/\/$/, '') === '/route-review';
 declare const __AERO_ART_PREVIEW__: boolean;
-const ArtworkPreview = lazy(() => import('./ArtworkPreview'));
+const ArtworkPreview = __AERO_ART_PREVIEW__
+  ? lazy(() => import('./ArtworkPreview'))
+  : null;
 const RouteReview = lazy(() => import('./RouteReview'));
 createRoot(document.getElementById('root')!).render(
-  __AERO_ART_PREVIEW__ ? (
+  ArtworkPreview ? (
     <Appliance>
       <Suspense fallback={<p>Loading aircraft catalogue…</p>}>
         <ArtworkPreview />

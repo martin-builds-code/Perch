@@ -1,22 +1,9 @@
 import { useState } from 'react';
 import { Display } from './App';
-import { artworkManifest } from './artwork';
-import catalogue from './artwork/catalogue.json';
-import placements from './artwork/cataloguePlacement.json';
+import { catalogueManifest } from './catalogueManifest';
 import { cases, secondaries } from './artwork/previewCases';
 import type { Scene } from './simulation';
 
-const manifest = {
-  ...artworkManifest,
-  aircraft: [...artworkManifest.aircraft, ...catalogue].map(asset => {
-    const { frame, regular, compact } = placements[asset.id as keyof typeof placements];
-    return {
-      ...asset,
-      frame,
-      placement: { regular: { ...regular, left: 0 }, compact: { ...compact, left: 0 } },
-    };
-  }),
-};
 const options = [
   'easyjet-a320', 'ryanair-b38m', 'easyjet-a319', 'jet2-b738',
   'easyjet-a21n', 'ba-a319', 'ba-a320', 'loganair-e145', 'emerald-at76',
@@ -48,7 +35,7 @@ export default function ArtworkPreview() {
     secondary: single ? [] : secondaries,
   };
   return (
-    <Display scene={scene} manifest={manifest} catalogue demoControls={
+    <Display scene={scene} manifest={catalogueManifest} catalogue demoControls={
       <div>
         <label>Artwork Preview{' '}
           <select value={selected} onChange={e => setSelected(e.target.value)}>
