@@ -137,10 +137,10 @@
     "width": 1774,
     "height": 887,
     "frame": {
-      "x": 92,
-      "y": 57,
-      "width": 1592,
-      "height": 763
+      "x": 41,
+      "y": 105,
+      "width": 1647,
+      "height": 683
     },
     "placement": {
       "regular": {
@@ -159,17 +159,17 @@
     ],
     "brandCode": "EZY",
     "id": "a319-ezy",
-    "status": "batch1-preview-candidate",
+    "status": "revision-1.2-preview-candidate",
     "files": [
       {
-        "path": "replay/public/aircraft/a319-ezy.png",
-        "sha256": "615a09138fa8771a521619425e23e494f2819cd9fde6c0939da32901e5fc102b",
-        "bytes": 805389
+        "path": "assets/a319-ezy.png",
+        "bytes": 953389,
+        "sha256": "12ded34400f7708fdd0ab3c3106b99a9b24af01a18ccd549ad3b754f9d39f978"
       },
       {
-        "path": "replay/public/aircraft/a319-ezy.webp",
-        "sha256": "f467f01796a6135c198681620bcb5894b35843f159f4235f5bbfc5fc15d121bf",
-        "bytes": 141722
+        "path": "assets/a319-ezy.webp",
+        "bytes": 212488,
+        "sha256": "959ab2973f344f031bcbffeb5331c564771b5d0b183beff18578ada6351ebd86"
       }
     ],
     "approval": "preview",
@@ -181,10 +181,10 @@
     "width": 1774,
     "height": 887,
     "frame": {
-      "x": 92,
-      "y": 57,
-      "width": 1592,
-      "height": 763
+      "x": 46,
+      "y": 106,
+      "width": 1637,
+      "height": 681
     },
     "placement": {
       "regular": {
@@ -203,17 +203,17 @@
     ],
     "brandCode": "NEUTRAL",
     "id": "a319-neutral",
-    "status": "batch1-preview-candidate",
+    "status": "revision-1.2-preview-candidate",
     "files": [
       {
-        "path": "replay/public/aircraft/a319-neutral.png",
-        "sha256": "dab578dd1fd8831693effbef450f631f3bfbc94f9e543a53e24f579ced02be25",
-        "bytes": 793469
+        "path": "assets/a319-neutral.png",
+        "bytes": 804236,
+        "sha256": "401a401fe6bc8b4056556baef458f2120961c853b01d7437e46092b91a9a4606"
       },
       {
-        "path": "replay/public/aircraft/a319-neutral.webp",
-        "sha256": "b1dd33434b2c5c69d530af4dbcc565534cf014885ccf67d3df860ffc66e5f312",
-        "bytes": 110006
+        "path": "assets/a319-neutral.webp",
+        "bytes": 117438,
+        "sha256": "01625f48610ddc36caac2b56b25a811c724fde2d6acba7a69b1f6a92e868a638"
       }
     ],
     "approval": "preview",
@@ -880,5 +880,49 @@
     ],
     "approval": "preview",
     "label": "h47-neutral"
+  },
+  {
+    "src": "/aircraft/a319-sht.png",
+    "webp": "/aircraft/a319-sht.webp",
+    "width": 1774,
+    "height": 887,
+    "frame": {
+      "x": 44,
+      "y": 104,
+      "width": 1638,
+      "height": 685
+    },
+    "placement": {
+      "regular": {
+        "width": 442,
+        "left": 125,
+        "top": 150
+      },
+      "compact": {
+        "width": 375,
+        "left": 312,
+        "top": 82
+      }
+    },
+    "typeCodes": [
+      "A319"
+    ],
+    "brandCode": "SHT",
+    "id": "a319-sht",
+    "status": "revision-1.2-preview-candidate",
+    "files": [
+      {
+        "path": "assets/a319-sht.png",
+        "bytes": 819647,
+        "sha256": "d31e5b5538de809e801a275b434ba0d83737ea4338ef2c3d6f6ba9e768d79308"
+      },
+      {
+        "path": "assets/a319-sht.webp",
+        "bytes": 130730,
+        "sha256": "f1f81d854574e084a8c8f14914a5e9315f540d0aff01020dedeb7c21e3f1f48c"
+      }
+    ],
+    "approval": "preview",
+    "label": "a319-sht"
   }
 ]

@@ -222,7 +222,8 @@ function Primary({
           className={
             'aircraft-card ' +
             (prominentRoute(aircraft) ? 'has-route' : 'no-route') +
-            (composition ? ' composed-artwork' : '')
+            (composition ? ' composed-artwork' : '') +
+            (catalogue ? ' catalogue-composition' : '')
           }
           style={placement}
         >

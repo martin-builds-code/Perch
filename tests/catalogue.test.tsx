@@ -48,5 +48,33 @@ for(const [name,manifest] of [
  assert.equal(actual,'generic-narrow-body',name);
  results.push({name,expected:'generic-narrow-body',actual,pass:true});
 }
-assert.equal(results.length, 79);
+assert.equal(results.length, 80);
+});
+
+test('approved flight designators choose representative art by exact aircraft type', () => {
+  const a = { ...cases['neutral-a319'].aircraft, operator: null };
+  for (const [typeCode, callsigns, expected] of [
+    ['A319', ['BAW869', 'SHT6U'], 'a319-sht'],
+    ['B738', ['RUK8JB', 'RUK1UX', 'RYR123'], 'b738-ryr'],
+    ['B38M', ['RYR487W', ' ryr22zn '], 'b38m-ryr'],
+    ['A319', ['EZY123', 'EJU308', 'EZS22'], 'a319-ezy'],
+    ['A21N', ['EXS318'], 'a21n-exs'],
+    ['E145', ['LOG42A'], 'e145-log'],
+    ['AT76', ['EIN12', 'EUK12', 'EAI12'], 'at76-eai'],
+  ] as const) {
+    for (const callsign of callsigns) {
+      assert.equal(artworkFor({ ...a, typeCode, callsign }, pilotManifest)?.id, expected, callsign);
+    }
+  }
+  for (const callsign of [null, 'EZY', 'G-EZYA', 'EZY 123', 'XEZY123', 'EZY12-3', 'EZY123456']) {
+    assert.equal(artworkFor({ ...a, callsign }, pilotManifest)?.id, 'a319-neutral');
+  }
+  for (const callsign of ['MAY12', 'RYS12', 'EAG12']) {
+    assert.equal(artworkFor({ ...a, typeCode: 'B738', callsign }, pilotManifest)?.id, 'b738-neutral');
+  }
+  assert.equal(artworkFor({ ...a, callsign: 'EIN12' }, pilotManifest)?.id, 'a319-neutral');
+  assert.equal(artworkFor({ ...a, callsign: 'EZY12', artworkIdentity: { currentOperatorCode: 'BAW' } }, pilotManifest)?.id, 'a319-neutral');
+  assert.equal(artworkFor({ ...a, callsign: 'EZY12', artworkIdentity: { currentOperatorCode: 'EJU' } }, pilotManifest)?.id, 'a319-ezy');
+  assert.equal(artworkFor({ ...a, callsign: 'EZY12', artworkIdentity: { incompatibleLivery: true } }, pilotManifest)?.id, 'a319-neutral');
+  assert.equal(artworkFor({ ...a, callsign: 'EZY12', operator: 'Airline Group' }, pilotManifest)?.id, 'a319-ezy');
 });

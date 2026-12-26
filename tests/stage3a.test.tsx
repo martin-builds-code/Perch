@@ -57,7 +57,10 @@ test('exact aircraft type and readable A380 select the accepted illustration', (
   );
   assert.match(html, /aeropane_a380_baseline.webp/);
   assert.doesNotMatch(html, /cloud-layer|cloud_strip/);
-  assert.match(html, /preserveAspectRatio="xMaxYMax meet"/);
+  assert.equal(
+    JSDOM.fragment(html).querySelector('.aircraft-layer img')?.getAttribute('src'),
+    '/aircraft/aeropane_a380_baseline.webp',
+  );
 });
 test('every approved runtime asset exists with its declared intrinsic dimensions', () => {
   for (const asset of [
@@ -192,21 +195,23 @@ test('multi-aircraft composition stays prominent with and without route metadata
   }
 });
 test('clouds are never rendered; the same aircraft viewport is used in both layouts', () => {
-  for (const primary of [a380, fleet[0]])
-    for (const secondary of [[], [fleet[3]]]) {
+  for (const primary of [a380, fleet[0]]) {
+    const asset = artworkFor(primary)!;
+    const frame = asset.frame ?? asset;
+    const layers = [[], [fleet[3]]].map(secondary => {
       const html = renderToStaticMarkup(
         <Display scene={{ ...scenes[0], primary, secondary }} />,
       );
       const fragment = JSDOM.fragment(html);
-      assert.equal(fragment.querySelectorAll('image').length, 1);
+      assert.equal(fragment.querySelectorAll('.artwork-stage img').length, 1);
       assert.doesNotMatch(html, /cloud-layer|cloud_strip/);
-      assert.equal(
-        fragment
-          .querySelector('.aircraft-layer')
-          ?.getAttribute('preserveAspectRatio'),
-        'xMaxYMax meet',
-      );
-    }
+      const layer = fragment.querySelector('.aircraft-layer') as HTMLElement;
+      assert.equal(layer.style.aspectRatio, String(frame.width / frame.height));
+      assert.equal(layer.style.overflow, 'hidden');
+      return layer.outerHTML;
+    });
+    assert.equal(layers[0], layers[1]);
+  }
 });
 test('one per-silhouette placement profile supplies each viewport without layout-mode overrides', () => {
   for (const asset of artworkManifest.aircraft) {

@@ -117,17 +117,6 @@ export function supplementAircraft(
       next.registration = identity.registration;
     if (!a.operator && identity.operator)
       next.operator = identity.operator;
-    const code = identity.artworkOperatorCode;
-    const callsign = flightKey(a.callsign);
-    if (
-      (code === 'EZY' || code === 'RYR') &&
-      callsign?.startsWith(code) && callsign.length > code.length &&
-      a.registration && identity.registration &&
-      a.registration.trim().toUpperCase() === identity.registration.trim().toUpperCase() &&
-      next.operator === identity.operator
-    ) {
-      next.presentationBrand = { code, confidence: 'confirmed', source: 'verified-operator' };
-    }
     if (
       (a.model === null ||
         a.model === 'Aircraft' ||

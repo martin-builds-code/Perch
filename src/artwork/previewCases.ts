@@ -1,7 +1,5 @@
 import type {Aircraft} from '../simulation';
 const base:Aircraft={id:'synthetic-b738',manufacturer:'Boeing',model:'737-800 Next Generation',typeCode:'B738',operator:null,altitudeFt:6025,distanceKm:8.4,origin:{code:'AMS',iata:'AMS',name:'Amsterdam Schiphol'},destination:{code:'LPL',iata:'LPL',name:'Liverpool John Lennon'},callsign:'DEMO 318',registration:null,direction:'West'};
-const exs={code:'EXS',confidence:'confirmed',source:'verified-operator'} as const;
-const ryr={code:'RYR',confidence:'confirmed',source:'verified-operator'} as const;
 const airbus:Aircraft={...base,id:'synthetic-a21n',manufacturer:'Airbus',model:'A321neo',typeCode:'A21N'};
 const a380:Aircraft={...base,manufacturer:'Airbus',model:'A380-800',typeCode:'A388'};
 const beluga:Aircraft={...base,id:'synthetic-a337',manufacturer:'Airbus',model:'BelugaXL',typeCode:'A337',operator:null};
@@ -11,7 +9,7 @@ const h145:Aircraft={...heliBase,id:'synthetic-ec45',manufacturer:'Airbus',model
 const category={category:'helicopter',confidence:'confirmed',source:'verified-type-classification',typeCode:null} as const;
 const candidate=(code:string,manufacturer:string,model:string,operator?:string,brand?:string):Aircraft=>({
  ...base,id:'synthetic-'+code.toLowerCase()+'-'+(brand??'neutral'),typeCode:code,manufacturer,model,operator:operator??null,
- presentationBrand:brand?{code:brand,confidence:'confirmed',source:'verified-operator'}:undefined
+ callsign:brand?brand+'318':base.callsign
 });
 const a320=candidate('A320','Airbus','A320-200');
 const b38m=candidate('B38M','Boeing','737 MAX 8');
@@ -19,27 +17,27 @@ const a319=candidate('A319','Airbus','A319-100');
 const e145=candidate('E145','Embraer','ERJ-145');
 const at76=candidate('AT76','ATR','72-600');
 export const cases:Record<string,{aircraft:Aircraft,expected:string}> = {
- 'jet2-b738':{aircraft:{...base,operator:'Jet2',presentationBrand:exs},expected:'b738-exs'},
- 'ryanair-b738':{aircraft:{...base,operator:'Ryanair',presentationBrand:ryr},expected:'b738-ryr'},
+ 'jet2-b738':{aircraft:{...base,operator:'Jet2',callsign:'EXS318'},expected:'b738-exs'},
+ 'ryanair-b738':{aircraft:{...base,operator:'Ryanair',callsign:'RYR318'},expected:'b738-ryr'},
  'neutral-b738':{aircraft:base,expected:'b738-neutral'},
- 'jet2-a21n':{aircraft:{...airbus,operator:'Jet2',presentationBrand:exs},expected:'a21n-exs'},
+ 'jet2-a21n':{aircraft:{...airbus,operator:'Jet2',callsign:'EXS318'},expected:'a21n-exs'},
  'neutral-a21n':{aircraft:airbus,expected:'a21n-neutral'},
- 'unknown-type':{aircraft:{...base,manufacturer:null,model:null,typeCode:null,operator:'Jet2',presentationBrand:exs},expected:'generic-narrow-body'},
+ 'unknown-type':{aircraft:{...base,manufacturer:null,model:null,typeCode:null,operator:'Jet2',callsign:'EXS318'},expected:'generic-narrow-body'},
  'unconfirmed-operator':{aircraft:{...airbus,operator:'Jet2'},expected:'a21n-neutral'},
- 'unconfirmed-evidence':{aircraft:{...airbus,operator:'Jet2',presentationBrand:{...exs,confidence:'unconfirmed'}},expected:'a21n-neutral'},
- 'callsign-only':{aircraft:{...airbus,callsign:'EXS123',operator:'Jet2',presentationBrand:{...exs,source:'callsign-only'}},expected:'a21n-neutral'},
- 'prefix-alone':{aircraft:{...airbus,callsign:'EXS123'},expected:'a21n-neutral'},
- 'conflicting-evidence':{aircraft:{...airbus,operator:'Jet2',presentationBrand:{...exs,confidence:'conflicted'}},expected:'a21n-neutral'},
- 'mismatched-name':{aircraft:{...airbus,operator:'Ryanair',presentationBrand:exs},expected:'a21n-neutral'},
- 'unknown-operator':{aircraft:{...airbus,operator:null,presentationBrand:exs},expected:'a21n-neutral'},
- 'unsupported-brand':{aircraft:{...airbus,operator:'Ryanair',presentationBrand:ryr},expected:'a21n-neutral'},
- 'max-not-ng':{aircraft:{...base,typeCode:'B38M',model:'737 MAX 8',operator:'Ryanair',presentationBrand:ryr},expected:'b38m-ryr'},
- 'ceo-not-neo':{aircraft:{...airbus,typeCode:'A321',model:'A321-200',operator:'Jet2',presentationBrand:exs},expected:'generic-narrow-body'},
- 'normalized':{aircraft:{...airbus,typeCode:' a21n ',operator:' Jet2.com ',presentationBrand:exs},expected:'a21n-exs'},
- 'unknown-brand':{aircraft:{...airbus,operator:'Other',presentationBrand:{...exs,code:'ABC'}},expected:'a21n-neutral'},
+ 'unconfirmed-evidence':{aircraft:{...airbus,operator:'Jet2'},expected:'a21n-neutral'},
+ 'callsign-only':{aircraft:{...airbus,callsign:'EXS123',operator:'Jet2'},expected:'a21n-exs'},
+ 'prefix-alone':{aircraft:{...airbus,callsign:'EXS123'},expected:'a21n-exs'},
+ 'conflicting-evidence':{aircraft:{...airbus,callsign:'EXS318',artworkIdentity:{currentOperatorCode:'RYR'}},expected:'a21n-neutral'},
+ 'mismatched-name':{aircraft:{...airbus,operator:'Ryanair',callsign:'EXS318'},expected:'a21n-exs'},
+ 'unknown-operator':{aircraft:{...airbus,operator:null,callsign:'EXS318'},expected:'a21n-exs'},
+ 'unsupported-brand':{aircraft:{...airbus,operator:'Ryanair',callsign:'RYR318'},expected:'a21n-neutral'},
+ 'max-not-ng':{aircraft:{...base,typeCode:'B38M',model:'737 MAX 8',operator:'Ryanair',callsign:'RYR318'},expected:'b38m-ryr'},
+ 'ceo-not-neo':{aircraft:{...airbus,typeCode:'A321',model:'A321-200',operator:'Jet2',callsign:'EXS318'},expected:'generic-narrow-body'},
+ 'normalized':{aircraft:{...airbus,typeCode:' a21n ',operator:' Jet2.com ',callsign:'EXS318'},expected:'a21n-exs'},
+ 'unknown-brand':{aircraft:{...airbus,operator:'Other'},expected:'a21n-neutral'},
  'a380':{aircraft:a380,expected:'airbus-a380-800'},
  'a380-name':{aircraft:{...a380,typeCode:null},expected:'airbus-a380-800'},
- 'unknown-code':{aircraft:{...base,typeCode:'ZZZZ',operator:'Jet2',presentationBrand:exs},expected:'generic-narrow-body'},
+ 'unknown-code':{aircraft:{...base,typeCode:'ZZZZ',operator:'Jet2',callsign:'EXS318'},expected:'generic-narrow-body'},
  'easyjet-a320':{aircraft:candidate('A320','Airbus','A320-200','easyJet','EZY'),expected:'a320-ezy'},
  'ryanair-b38m':{aircraft:candidate('B38M','Boeing','737 MAX 8','Ryanair','RYR'),expected:'b38m-ryr'},
  'easyjet-a319':{aircraft:candidate('A319','Airbus','A319-100','easyJet','EZY'),expected:'a319-ezy'},
@@ -49,23 +47,24 @@ export const cases:Record<string,{aircraft:Aircraft,expected:string}> = {
  'emerald-at76':{aircraft:candidate('AT76','ATR','72-600','Emerald Airlines','EAI'),expected:'at76-eai'},
  'neutral-a320':{aircraft:a320,expected:'a320-neutral'},
  'neutral-b38m':{aircraft:b38m,expected:'b38m-neutral'},
+ 'ba-a319':{aircraft:candidate('A319','Airbus','A319-100','British Airways','SHT'),expected:'a319-sht'},
  'neutral-a319':{aircraft:a319,expected:'a319-neutral'},
  'neutral-e145':{aircraft:e145,expected:'e145-neutral'},
  'neutral-at76':{aircraft:at76,expected:'at76-neutral'},
- 'a320-prefix-only':{aircraft:{...a320,operator:'easyJet',callsign:'EZY123'},expected:'a320-neutral'},
- 'a320-wrong-operator':{aircraft:{...a320,operator:'British Airways',presentationBrand:{code:'EZY',confidence:'confirmed',source:'verified-operator'}},expected:'a320-neutral'},
- 'a320-conflicting-brand':{aircraft:{...a320,operator:'easyJet',presentationBrand:{code:'EZY',confidence:'conflicted',source:'verified-operator'}},expected:'a320-neutral'},
- 'a319-unconfirmed':{aircraft:{...a319,operator:'easyJet',presentationBrand:{code:'EZY',confidence:'unconfirmed',source:'verified-operator'}},expected:'a319-neutral'},
- 'atr-owner-approved-aer-lingus':{aircraft:{...at76,operator:'Emerald Airlines',presentationBrand:{code:'EAI',confidence:'confirmed',source:'verified-operator'}},expected:'at76-eai'},
- 'atr-emerald-unconfirmed':{aircraft:{...at76,operator:'Emerald Airlines',callsign:'EAI123'},expected:'at76-neutral'},
- 'atr-emerald-conflict':{aircraft:{...at76,operator:'Other',presentationBrand:{code:'EAI',confidence:'confirmed',source:'verified-operator'}},expected:'at76-neutral'},
- 'atr-emerald-prefix-only':{aircraft:{...at76,callsign:'EAI123'},expected:'at76-neutral'},
+ 'a320-prefix-only':{aircraft:{...a320,operator:'easyJet',callsign:'EZY123'},expected:'a320-ezy'},
+ 'a320-wrong-operator':{aircraft:{...a320,callsign:'EZY318',artworkIdentity:{currentOperatorCode:'SHT'}},expected:'a320-neutral'},
+ 'a320-conflicting-brand':{aircraft:{...a320,callsign:'EZY318',artworkIdentity:{incompatibleLivery:true}},expected:'a320-neutral'},
+ 'a319-unconfirmed':{aircraft:{...a319,operator:'easyJet'},expected:'a319-neutral'},
+ 'atr-owner-approved-aer-lingus':{aircraft:{...at76,operator:'Emerald Airlines',callsign:'EAI318'},expected:'at76-eai'},
+ 'atr-emerald-unconfirmed':{aircraft:{...at76,operator:'Emerald Airlines',callsign:'EAI123'},expected:'at76-eai'},
+ 'atr-emerald-conflict':{aircraft:{...at76,callsign:'EAI318',artworkIdentity:{currentOperatorCode:'LOG'}},expected:'at76-neutral'},
+ 'atr-emerald-prefix-only':{aircraft:{...at76,callsign:'EAI123'},expected:'at76-eai'},
  'atr42-not-atr72':{aircraft:{...at76,typeCode:'AT45'},expected:'generic-narrow-body'},
  'erj135-not-145':{aircraft:{...e145,typeCode:'E135'},expected:'generic-narrow-body'},
- 'a320neo-not-ceo':{aircraft:{...a320,typeCode:'A20N',operator:'easyJet',presentationBrand:{code:'EZY',confidence:'confirmed',source:'verified-operator'}},expected:'generic-narrow-body'},
+ 'a320neo-not-ceo':{aircraft:{...a320,typeCode:'A20N',callsign:'EZY318'},expected:'generic-narrow-body'},
  'belugaxl':{aircraft:beluga,expected:'a337-airbus'},
  'beluga-operator-airbus':{aircraft:{...beluga,operator:'Airbus Transport International'},expected:'a337-airbus'},
- 'beluga-conflicting-operator':{aircraft:{...beluga,operator:'Jet2',presentationBrand:exs},expected:'a337-airbus'},
+ 'beluga-conflicting-operator':{aircraft:{...beluga,operator:'Jet2',callsign:'EXS318'},expected:'a337-airbus'},
  'beluga-normalized':{aircraft:{...beluga,typeCode:' a337 '},expected:'a337-airbus'},
  'beluga-name-only':{aircraft:{...beluga,typeCode:null},expected:'generic-narrow-body'},
  'belugast-not-xl':{aircraft:{...beluga,model:'BelugaST',typeCode:'A3ST'},expected:'generic-narrow-body'},

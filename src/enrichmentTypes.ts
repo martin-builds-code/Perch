@@ -10,7 +10,6 @@ export interface Supplement {
   description?: string;
   registration?: string;
   operator?: string;
-  artworkOperatorCode?: 'EZY' | 'RYR';
   origin?: EnrichedAirport;
   destination?: EnrichedAirport;
   associationTimeMs?: number | null;

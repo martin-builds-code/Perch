@@ -93,23 +93,33 @@ export function artworkFor(a: Aircraft, manifest = artworkManifest, catalogue = 
   );
 }
 
-// Pilot only: neither a callsign nor a display operator name is proof of livery.
-const confirmedOperatorNames: Readonly<Record<string, readonly string[]>> = {
-  EXS: ['jet2', 'jet2.com'],
-  RYR: ['ryanair'],
-  EZY: ['easyjet', 'easyjet uk'],
-  SHT: ['british airways', 'british airways shuttle'],
-  LOG: ['loganair'],
-  EAI: ['emerald airlines'], // owner-approved Aer Lingus Regional presentation
+// Representative image brands approved for this catalogue. These aliases
+// do not identify the airframe's actual paint or change its displayed operator.
+const brandAliases: Readonly<Record<string, string>> = {
+  EZY: 'EZY', EJU: 'EZY', EZS: 'EZY',
+  RYR: 'RYR', RUK: 'RYR',
+  BAW: 'SHT', SHT: 'SHT',
+  EXS: 'EXS', LOG: 'LOG',
+  EIN: 'EAI', EUK: 'EAI', EAI: 'EAI',
 };
-export function confirmedPresentationBrand(a: Aircraft): string | null {
-  const e = a.presentationBrand;
-  if (!e || e.confidence !== 'confirmed' || e.source !== 'verified-operator') return null;
-  if (typeof e.code !== 'string') return null;
-  const brand = e.code.trim().toUpperCase();
-  const operator = (a.operator ?? '').trim().toLowerCase();
-  return confirmedOperatorNames[brand]?.includes(operator) ? brand : null;
+
+export function representativeBrand(a: Aircraft): string | null {
+  const callsign = a.callsign?.trim().toUpperCase() ?? '';
+  const prefix = /^([A-Z]{3})[0-9][A-Z0-9]{0,4}$/.exec(callsign)?.[1];
+  const brand = prefix && Object.prototype.hasOwnProperty.call(brandAliases, prefix) ? brandAliases[prefix] : null;
+  if (!brand || (brand === 'EAI' && normalizedType(a.typeCode) !== 'AT76'))
+    return null;
+
+  // Only explicit, current operating/livery evidence can veto a match.
+  // The display operator or registered owner may describe a group or lease.
+  const identity = a.artworkIdentity;
+  const current = identity?.currentOperatorCode?.trim().toUpperCase();
+  if (identity?.incompatibleLivery ||
+      (current && /^[A-Z]{3}$/.test(current) && brandAliases[current] !== brand))
+    return null;
+  return brand;
 }
+
 // FAA JO 7360.1K (2025): deliberately small verified pilot code set.
 const helicopterCodes = new Set(['H47','H46','EC35','EC45','R44','B407']);
 const knownNonHelicopterCodes = new Set(['A320','A337','A3ST','A332','A333','A388','A21N','A321','A20N','A319','E145','AT76','B738','B38M','B744','E190','V22']);
@@ -133,7 +143,7 @@ export function catalogueArtworkFor(a: Aircraft, manifest = artworkManifest) {
     const defaults = exact.filter(asset => asset.typeDefault && asset.brandCode === 'AIRBUS');
     if (defaults.length === 1) return defaults[0];
   }
-  const brand = confirmedPresentationBrand(a);
+  const brand = representativeBrand(a);
   const branded = brand ? exact.filter(asset => asset.brandCode === brand) : [];
   const neutral = exact.filter(asset => !asset.brandCode || asset.brandCode === 'NEUTRAL');
   // Ambiguous or missing brand: never select an arbitrary branded asset.
