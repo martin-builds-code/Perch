@@ -93,7 +93,7 @@ test('production remains isolated from temporary R05 machine access', () => {
     ...env,
     VERCEL_ENV: 'production',
     VERCEL_TARGET_ENV: 'production',
-    VERCEL_GIT_COMMIT_REF: 'release-r05-production',
+    VERCEL_GIT_COMMIT_REF: 'main',
     AERO_PRODUCTION_LIVE_ENABLED: 'true',
   };
   assert.equal(r05TestAccess(request, production, T), null);

@@ -32,7 +32,7 @@ export interface Coordinator {
 }
 export const R05_PROJECT = 'prj_QU4OICxi2QPrRtK0JS83ZTaLP9bW';
 export const R05_BRANCH = 'r05-adaptive-enrichment';
-export const R05_PRODUCTION_BRANCH = 'release-r05-production';
+export const R05_PRODUCTION_BRANCH = 'main';
 export function adaptiveEnabled(env = process.env) {
   const ref = env.VERCEL_GIT_COMMIT_REF ?? env.AERO_R05_SOURCE_BRANCH;
   const preview =

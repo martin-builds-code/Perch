@@ -5,7 +5,7 @@ import { act } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Display } from '../src/App';
 import { scenes } from '../src/simulation';
-import { DiagnosticExport } from '../src/DiagnosticExport';
+import { DiagnosticExport } from '../src/DiagnosticExportPanel';
 import { diagnosticDuration, diagnosticFile } from '../src/diagnosticExport';
 import { createDataDiagnostics } from '../src/dataDiagnostics';
 import type { DiagnosticState } from '../src/dataDiagnostics';

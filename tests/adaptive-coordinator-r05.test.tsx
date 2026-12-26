@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createCoordinator } from '../server/adaptiveCoordinator';
+import { adaptiveEnabled, createCoordinator, R05_PROJECT } from '../server/adaptiveCoordinator';
 import {
   initialAdaptiveState,
   ADAPTIVE_POLICY as A,
@@ -39,6 +39,27 @@ const result: EnrichmentResult = {
   fetchedAtMs: T,
   expiresAtMs: T + 300000,
 };
+test('Production R05 requires the surviving project, main and both opt-ins', () => {
+  const production = {
+    VERCEL: '1',
+    VERCEL_ENV: 'production',
+    VERCEL_TARGET_ENV: 'production',
+    VERCEL_PROJECT_ID: R05_PROJECT,
+    AERO_R05_SOURCE_BRANCH: 'main',
+    AERO_PRODUCTION_LIVE_ENABLED: 'true',
+    AERO_R05_ENABLED: 'true',
+  };
+  assert.equal(adaptiveEnabled(production), true);
+  for (const override of [
+    { VERCEL_GIT_COMMIT_REF: 'release-r05-production' },
+    { VERCEL_PROJECT_ID: 'prj_Esh3e64v7aYtnf0vP7i5gzcipDnO' },
+    { VERCEL_TARGET_ENV: 'preview' },
+    { AERO_PRODUCTION_LIVE_ENABLED: 'false' },
+    { AERO_R05_ENABLED: 'false' },
+  ]) {
+    assert.equal(adaptiveEnabled({ ...production, ...override }), false);
+  }
+});
 test('RPC uses one pinned dedicated store/scope; cached aircraft data is authenticated encryption at rest', async () => {
   let saved: Record<string, unknown> | undefined;
   const coordinator = createCoordinator(env, async (url, init) => {

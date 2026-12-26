@@ -10,7 +10,7 @@ import type { EnrichmentBudget } from './enrichment';
 import { createDataDiagnostics } from './dataDiagnostics';
 import { adaptiveObservationUntil } from './adaptiveBudget';
 import type { DataDiagnostics } from './dataDiagnostics';
-import { DiagnosticExport } from './DiagnosticExport';
+import { DiagnosticExport } from './DiagnosticExportPanel';
 import { diagnosticDuration } from './diagnosticExport';
 declare global {
   interface Window {
