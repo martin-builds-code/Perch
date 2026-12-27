@@ -6,6 +6,13 @@ import session from './api/session';
 import routeReview from './api/route-review';
 export default defineConfig(({ mode }) => ({
   define: {
+    __AERO_ART_MANAGEMENT__: JSON.stringify(
+      process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'preview' &&
+      (!process.env.VERCEL_TARGET_ENV || process.env.VERCEL_TARGET_ENV === 'preview') &&
+      process.env.VERCEL_PROJECT_ID === 'prj_QU4OICxi2QPrRtK0JS83ZTaLP9bW' &&
+      process.env.VERCEL_GIT_COMMIT_REF === 'aero-art-003a' &&
+      process.env.VITE_AERO_ART003_PREVIEW === 'true',
+    ),
     __AERO_ART_PREVIEW__: JSON.stringify(
       process.env.VERCEL_ENV === 'preview' &&
       ['aero-art-001','aero-art-003a'].includes(process.env.VERCEL_GIT_COMMIT_REF ?? ''),

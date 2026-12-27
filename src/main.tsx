@@ -17,9 +17,19 @@ declare const __AERO_ART_PREVIEW__: boolean;
 const ArtworkPreview = __AERO_ART_PREVIEW__
   ? lazy(() => import('./ArtworkPreview'))
   : null;
+declare const __AERO_ART_MANAGEMENT__: boolean;
+const ArtworkManagement = __AERO_ART_MANAGEMENT__ && /^\/artwork\/?$/.test(window.location.pathname)
+  ? lazy(() => import('./ArtworkManagement'))
+  : null;
 const RouteReview = lazy(() => import('./RouteReview'));
 createRoot(document.getElementById('root')!).render(
-  ArtworkPreview ? (
+  ArtworkManagement ? (
+    <Appliance>
+      <Suspense fallback={<p>Loading artwork management…</p>}>
+        <ArtworkManagement />
+      </Suspense>
+    </Appliance>
+  ) : ArtworkPreview ? (
     <Appliance>
       <Suspense fallback={<p>Loading aircraft catalogue…</p>}>
         <ArtworkPreview />

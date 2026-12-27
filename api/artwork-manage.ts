@@ -1,0 +1,39 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { authorised, sameOrigin } from '../server/auth.js';
+import { artworkPreview, invalidateCatalogue, manageArtwork } from '../server/art003/backend.js';
+import { assetId, brandCode, json, label, matches, privateResponse, readJson, revision, visualType } from '../server/art003/request.js';
+
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  privateResponse(res);
+  if (!artworkPreview() || req.url?.includes('?') || !['GET','POST'].includes(req.method??''))
+    return json(res,404,{error:'not-found'});
+  if (!authorised(req,res,false)) return;
+  if (req.method==='GET') {
+    try { return json(res,200,await manageArtwork('dashboard')); }
+    catch { return json(res,503,{error:'artwork-unavailable'}); }
+  }
+  if (!sameOrigin(req)) return json(res,403,{error:'invalid-origin'});
+  let data: Record<string,unknown>;
+  try { data=await readJson(req,4096); }
+  catch { return json(res,400,{error:'invalid-request'}); }
+  const {action,reason,id,type,brand,family,enabled}=data;
+  if (!label(reason,240)) return json(res,400,{error:'reason-required'});
+  if (action==='disable' || action==='reject' || action==='replace') {
+    if (!matches(id,assetId)||!revision(data.revision)) return json(res,400,{error:'invalid-revision'});
+  } else if (action==='priority') {
+    if (!matches(type,visualType)||!matches(brand,brandCode)||typeof enabled!=='boolean')
+      return json(res,400,{error:'invalid-group'});
+  } else if (action==='alias') {
+    if (!matches(type,visualType) || (family!==null &&
+      (!matches(family,visualType) || type===family || data.compatible!==true)))
+      return json(res,400,{error:'invalid-alias'});
+  } else {
+    return json(res,400,{error:'unsupported-operation'});
+  }
+  try {
+    const result=await manageArtwork(action,data);
+    if (result.error) return json(res,409,result);
+    invalidateCatalogue();
+    json(res,200,result);
+  } catch { json(res,503,{error:'artwork-unavailable'}); }
+}

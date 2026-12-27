@@ -29,6 +29,17 @@ async function body(url: string, init: RequestInit, limit: number) {
   }
   return { bytes:Buffer.concat(parts), contentType:response.headers.get('content-type') };
 }
+export function invalidateCatalogue() { cache = undefined; }
+
+export async function manageArtwork(operation: string, data: Record<string, unknown> = {}) {
+  const capability = process.env.AERO_ART003_GATEWAY ?? '';
+  if (!artworkPreview() || !/^[a-f0-9]{64}$/.test(capability)) throw Error('artwork-unavailable');
+  const {bytes} = await body(url+'/rest/v1/rpc/art003_manage', {
+    method:'POST', headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
+    body:JSON.stringify({capability, operation, data}),
+  }, 2*1024*1024);
+  return JSON.parse(bytes.toString('utf8'));
+}
 let cache: {expires:number; value: unknown} | undefined;
 let pending: Promise<unknown> | undefined;
 export function readCatalogue() {
@@ -45,8 +56,15 @@ export function readCatalogue() {
 }
 export async function readArtworkObject(path: string) {
   if (!artworkObjectPath.test(path)) throw new Error('artwork-path');
-  const r = await body(url+'/storage/v1/object/public/aero-art003/'+path,{},imageLimit);
   const mime = path.endsWith('.webp') ? 'image/webp' : 'image/png';
+  // Managed publications use the canonical slot ID as the filename.
+  const [,type,brand,filename] = path.split('/');
+  if (filename.split('.')[0] === (type+'-'+brand).toLowerCase()) {
+    const encoded: unknown = await manageArtwork('image',{file:path});
+    if (typeof encoded !== 'string' || encoded.length > 2*1024*1024) throw Error('artwork-missing');
+    return {bytes:Buffer.from(encoded,'base64'),mime};
+  }
+  const r = await body(url+'/storage/v1/object/public/aero-art003/'+path,{},imageLimit);
   if (r.contentType !== mime) throw new Error('artwork-format');
   return {...r,mime};
 }

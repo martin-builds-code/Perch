@@ -3,7 +3,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/route-review", "destination": "/index.html" }
+    { "source": "/route-review", "destination": "/index.html" },
+    { "source": "/artwork", "destination": "/index.html" }
   ],
   "headers": [
     {

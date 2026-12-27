@@ -97,10 +97,10 @@ export function validSession(
 export function sessionCookie(token: string, maxAge = SESSION_SECONDS) {
   return `${NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 }
-export function authorised(req: IncomingMessage, res: ServerResponse) {
+export function authorised(req: IncomingMessage, res: ServerResponse, allowTrial = true) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Vercel-CDN-Cache-Control", "no-store");
-  if (routeTrial()) return true;
+  if (allowTrial && routeTrial()) return true;
   try {
     const c = authConfig();
     const token =

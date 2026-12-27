@@ -1,0 +1,40 @@
+.artwork-management {
+  height:100%;
+  overflow:auto;
+  padding:clamp(16px,4vw,36px);
+  max-width:1080px;
+  margin:auto;
+  line-height:1.45;
+}
+.artwork-management header,.artwork-management nav,.artwork-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+  margin-bottom:16px;
+}
+.artwork-management header {justify-content:space-between}
+.artwork-management h1 {font-size:clamp(28px,6vw,42px);letter-spacing:-.5px}
+.artwork-management h2 {font-size:22px}
+.artwork-management p {margin:.35em 0 .7em;overflow-wrap:anywhere}
+.artwork-management ul,.artwork-management ol {padding-left:24px}
+.artwork-management li {margin:.65em 0;overflow-wrap:anywhere}
+.artwork-management button,.artwork-management input:not([type=checkbox]),.artwork-management select {
+  font:inherit;
+  min-height:44px;
+  border:1px solid #7593a9;
+  border-radius:8px;
+  padding:6px 12px;
+  color:#fff8ed;
+  background:#0c2231;
+  max-width:100%;
+}
+.artwork-management button {cursor:pointer;font-weight:800}
+.artwork-management button[aria-pressed=true] {color:#081925;background:#ffbf43;border-color:#ffbf43}
+.artwork-management button:disabled {opacity:.65;cursor:default}
+.artwork-management label {display:block;margin:8px 0}
+.artwork-management label input:not([type=checkbox]),.artwork-management label select {display:block;width:100%}
+.artwork-panel {background:#162e3e;padding:16px;border-radius:12px;margin:12px 0;min-width:0}
+.artwork-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.artwork-panel img {width:100%;max-height:320px;object-fit:contain;display:block}
+@media(max-width:680px) {.artwork-columns {grid-template-columns:1fr;gap:0}}

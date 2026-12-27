@@ -41,6 +41,7 @@ test('R02 hosted page has a narrow SPA route without rewriting live APIs or norm
   );
   assert.deepEqual(config.rewrites, [
     { source: '/route-review', destination: '/index.html' },
+    { source: '/artwork', destination: '/index.html' },
   ]);
 });
 test('R02 frozen cases retain identities, UTC instants, exact provider timestamps and research groups', () => {

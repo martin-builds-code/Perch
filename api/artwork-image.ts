@@ -9,7 +9,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   if (req.method!=='GET' || [...params].length!==1 || !file || !artworkObjectPath.test(file) || !artworkPreview()) {
     res.statusCode=404; res.end(); return;
   }
-  if (!authorised(req,res)) return;
+  if (!authorised(req,res,false)) return;
   try {
     const {bytes,mime} = await readArtworkObject(file);
     res.setHeader('Content-Type',mime);
