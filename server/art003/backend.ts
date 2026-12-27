@@ -1,5 +1,6 @@
 import { storageBridge, storageGateway } from './storage.js';
 import { artworkEnabled, artworkProduction } from './identity.js';
+import { productionStorageToken } from './storageWriter.js';
 
 export const catalogueLimit = 2 * 1024 * 1024;
 const maxAge = 12_000;
@@ -56,7 +57,8 @@ export async function readCatalogue(known=0): Promise<CatalogueEntry> {
   return value;
 }
 export function artworkStorage() {
-  return storageBridge(artworkEndpoint(),process.env.AERO_ART003_KEY!,storageGateway());
+  return storageBridge(artworkEndpoint(),process.env.AERO_ART003_KEY!,storageGateway(),fetch,
+    artworkProduction()?productionStorageToken:undefined);
 }
 export async function readArtworkObject(path: string) {
   return artworkStorage().read(path);

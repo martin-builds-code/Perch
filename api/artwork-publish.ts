@@ -2,13 +2,14 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { artworkPreview, artworkStorage, cleanupArtwork, invalidateCatalogue, manageArtwork } from '../server/art003/backend.js';
 import { brandCode, json, label, matches, privateResponse, readJson, revision, uuid, visualType } from '../server/art003/request.js';
+import { productionPublicationEnabled } from '../server/art003/identity.js';
 import { publishPair } from '../server/art003/publication.js';
 import { readPlacement, verifyVariants } from '../server/art003/upload.js';
 
 function publisher(req: IncomingMessage) {
   const digest=process.env.AERO_ART003_PUBLISHER_SHA256;
   const expiry=process.env.AERO_ART003_PUBLISHER_UNTIL;
-  if (expiry!==undefined && !(Date.parse(expiry)>Date.now())) return false;
+  if ((productionPublicationEnabled() || expiry!==undefined) && !(Date.parse(expiry??'')>Date.now())) return false;
   const bearer=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization??'')?.[1];
   return matches(digest,/^[a-f0-9]{64}$/) && bearer &&
     timingSafeEqual(createHash('sha256').update(bearer).digest(),Buffer.from(digest,'hex'));
@@ -16,7 +17,7 @@ function publisher(req: IncomingMessage) {
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   privateResponse(res);
-  if (!artworkPreview() || req.url?.includes('?') || !['GET','POST'].includes(req.method??''))
+  if ((!artworkPreview() && !productionPublicationEnabled()) || req.url?.includes('?') || !['GET','POST'].includes(req.method??''))
     return json(res,404,{error:'not-found'});
   if (!publisher(req)) return json(res,401,{error:'publisher-required'});
   if (req.method==='GET') {
