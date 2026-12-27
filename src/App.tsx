@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Aircraft, Scene } from './simulation';
 import { altitude, distance, offsetFor, sceneAt, scenes } from './simulation';
@@ -11,6 +11,7 @@ import {
 } from './artwork';
 import type { ArtworkManifest } from './artwork';
 import { AircraftArtwork } from './AircraftArtwork';
+import { placeMultiArtwork } from './artworkFit';
 
 const stateLabels = {
   available: 'Demo data available',
@@ -92,12 +93,12 @@ function Route({
     </div>
   ) : null;
 }
-function Details({ aircraft }: { aircraft: Aircraft }) {
+function Details({ aircraft, upperCallsign }: { aircraft: Aircraft; upperCallsign: boolean }) {
   const operator = aircraft.operator?.trim() || null;
   const entries = [
     ['operator', 'Operator', operator],
     ['direction', 'Direction', aircraft.direction],
-    ['callsign', 'Callsign', aircraft.callsign],
+    ['callsign', 'Callsign', upperCallsign ? null : aircraft.callsign],
   ].filter(([, , value]) => value);
   const operatorLength = operator?.length ?? 0;
   return entries.length ? (
@@ -163,17 +164,34 @@ function Primary({
   delayed,
   manifest,
   catalogue,
+  multiple,
 }: {
   aircraft: Aircraft;
   delayed: boolean;
   manifest: ArtworkManifest;
   catalogue: boolean;
+  multiple: boolean;
 }) {
   const name = aircraftName(aircraft);
   const asset = artworkFor(aircraft, manifest, catalogue);
   const frame = asset?.frame ?? asset;
-  // One placement for each artwork/viewport, independent of secondary count,
-  // route availability, and the height of the expanded information region.
+  const ref = useRef<HTMLDivElement>(null);
+  const fitted = catalogue && multiple;
+  const callsign = fitted ? aircraft.callsign?.trim() : undefined;
+  const route = prominentRoute(aircraft);
+  useLayoutEffect(() => {
+    const card = ref.current;
+    if (!fitted || !card || !asset) return;
+    const fit = () => placeMultiArtwork(card, asset);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(card);
+    for (const box of card.querySelectorAll('.airport, .route-connection, .primary-history, .primary-callsign, .details'))
+      observer.observe(box);
+    return () => observer.disconnect();
+  }, [fitted, asset, callsign, route?.from, route?.to, route?.fromName, route?.toName,
+    aircraft.routeHistorical, aircraft.operator, aircraft.direction]);
+  // The accepted single-aircraft profiles stay in use outside the fitted layout.
   const composition = asset?.placement;
   const placement =
     composition && frame
@@ -223,15 +241,23 @@ function Primary({
             'aircraft-card ' +
             (prominentRoute(aircraft) ? 'has-route' : 'no-route') +
             (composition ? ' composed-artwork' : '') +
-            (catalogue ? ' catalogue-composition' : '')
+            (catalogue ? ' catalogue-composition' : '') +
+            (fitted ? ' fitted-artwork' : '')
           }
           style={placement}
+          ref={ref}
         >
           <div className="flight-info">
             <Route aircraft={aircraft} composed={!!composition} />
           </div>
+          {callsign && (
+            <dl className="primary-callsign">
+              <dt>Callsign</dt>
+              <dd title={callsign}>{callsign}</dd>
+            </dl>
+          )}
           <AircraftArtwork asset={asset} />
-          <Details aircraft={aircraft} />
+          <Details aircraft={aircraft} upperCallsign={fitted} />
         </div>
         <Measurements aircraft={aircraft} />
       </article>
@@ -368,6 +394,7 @@ export function Display({
               delayed={scene.state === 'delayed'}
               manifest={manifest}
               catalogue={catalogue}
+              multiple={secondaries.length > 0}
             />
           ) : (
             <Empty
