@@ -1,13 +1,13 @@
 import { storageBridge, storageGateway } from './storage.js';
-import { isolatedStage3Preview } from '../previewIdentity.js';
+import { artworkEnabled, artworkProduction } from './identity.js';
 
-const url = 'https://rdakkpujsycvvhyxrhvc.supabase.co';
 export const catalogueLimit = 2 * 1024 * 1024;
 const maxAge = 12_000;
 
-export function artworkPreview(env = process.env) {
-  return isolatedStage3Preview(env) && env.VERCEL_GIT_COMMIT_REF === 'aero-art-003a' &&
-    env.AERO_ART003_URL === url && /^sb_publishable_[A-Za-z0-9_-]+$/.test(env.AERO_ART003_KEY ?? '');
+export { artworkEnabled, artworkPreview } from './identity.js';
+function artworkEndpoint() {
+  if (!artworkEnabled()) throw Error('artwork-unavailable');
+  return process.env.AERO_ART003_URL!;
 }
 async function body(url: string, init: RequestInit, limit: number) {
   const response = await fetch(url, {...init, signal:AbortSignal.timeout(2500), redirect:'error'});
@@ -32,7 +32,7 @@ export function invalidateCatalogue() { cache = undefined; }
 
 export async function manageArtwork(operation: string, data: Record<string, unknown> = {}) {
   const capability = storageGateway();
-  if (!artworkPreview() || !/^[a-f0-9]{64}$/.test(capability)) throw Error('artwork-unavailable');
+  const url=artworkEndpoint();
   const {bytes} = await body(url+'/rest/v1/rpc/art003_manage', {
     method:'POST', headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
     body:JSON.stringify({capability, operation, data}),
@@ -45,7 +45,7 @@ export async function readCatalogue(known=0): Promise<CatalogueEntry> {
   if (cache && Date.now()<cache.expires && cache.value.version>=known) {
     return cache.value.version===known?{version:known}:cache.value;
   }
-  const {bytes}=await body(url+'/rest/v1/rpc/art003_catalogue_v2',{
+  const {bytes}=await body(artworkEndpoint()+'/rest/v1/rpc/art003_catalogue_v2',{
     method:'POST',headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
     body:JSON.stringify({known}),
   },catalogueLimit);
@@ -56,8 +56,7 @@ export async function readCatalogue(known=0): Promise<CatalogueEntry> {
   return value;
 }
 export function artworkStorage() {
-  if (!artworkPreview()) throw Error('storage-unavailable');
-  return storageBridge(url,process.env.AERO_ART003_KEY!,storageGateway());
+  return storageBridge(artworkEndpoint(),process.env.AERO_ART003_KEY!,storageGateway());
 }
 export async function readArtworkObject(path: string) {
   return artworkStorage().read(path);
@@ -75,4 +74,13 @@ export async function cleanupArtwork() {
     } catch { /* A retired staging entry remains eligible for cleanup retry. */ }
   }
   return {eligible:objects.length,attempted:batch.length,removed};
+}
+
+export async function recordDemand(batch: readonly {t: string; b: string; h: string}[]) {
+  const capability=process.env.AERO_ART003_CAPTURE_KEY;
+  if (!artworkProduction() || !capability || !/^[a-f0-9]{64}$/.test(capability) || !batch.length) return;
+  await body(artworkEndpoint()+'/rest/v1/rpc/art003_record',{
+    method:'POST',headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
+    body:JSON.stringify({capability,batch}),
+  },1024);
 }

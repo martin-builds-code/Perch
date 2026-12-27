@@ -1,7 +1,7 @@
-import { approvedAsset } from './artwork';
-import { artworkObjectPath } from './artworkPath';
-import type { ArtworkAsset, ArtworkManifest, ArtworkOperatorAlias } from './artwork';
-import { catalogueManifest } from './catalogueManifest';
+import { approvedAsset } from './artwork.js';
+import { artworkObjectPath } from './artworkPath.js';
+import type { ArtworkAsset, ArtworkManifest, ArtworkOperatorAlias } from './artwork.js';
+import { catalogueManifest } from './catalogueManifest.js';
 
 const record = (v: unknown): v is Record<string, unknown> =>
   Boolean(v) && typeof v === 'object' && !Array.isArray(v);

@@ -90,7 +90,8 @@ export default function ArtworkManagement() {
   const entry=entries.find(a=>entryKey(a)===selected)??entries[0];
   return <main className="artwork-management">
     <header>
-      <div><h1>Aircraft artwork</h1><p>Isolated Preview · encounter collection is off</p></div>
+      <div><h1>Aircraft artwork</h1><p>{import.meta.env.VITE_AERO_ART003_PRODUCTION==='true' ?
+        'Production artwork catalogue' : 'Isolated Preview · encounter collection is off'}</p></div>
       <button type="button" disabled={busy} onClick={()=>void refresh()}>Refresh</button>
     </header>
     <nav aria-label="Artwork management sections">

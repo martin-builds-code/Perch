@@ -1,3 +1,4 @@
+import { artworkProductionRelease } from './art003/identity.js';
 import {
   createCipheriv,
   createDecipheriv,
@@ -43,7 +44,7 @@ export function adaptiveEnabled(env = process.env) {
     env.VERCEL_ENV === 'production' &&
     (!env.VERCEL_TARGET_ENV || env.VERCEL_TARGET_ENV === 'production') &&
     env.AERO_PRODUCTION_LIVE_ENABLED === 'true' &&
-    ref === R05_PRODUCTION_BRANCH;
+    (ref === R05_PRODUCTION_BRANCH || artworkProductionRelease(env));
   return (
     env.AERO_R05_ENABLED === 'true' &&
     env.VERCEL === '1' &&

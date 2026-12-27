@@ -4,14 +4,16 @@ import handler from './api/aircraft';
 import enrichment from './api/enrichment';
 import session from './api/session';
 import routeReview from './api/route-review';
+import { artworkProduction } from './server/art003/identity';
 export default defineConfig(({ mode }) => ({
   define: {
     __AERO_ART_MANAGEMENT__: JSON.stringify(
-      process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'preview' &&
+      (artworkProduction() && process.env.VITE_AERO_ART003_PRODUCTION === 'true') ||
+      (process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'preview' &&
       (!process.env.VERCEL_TARGET_ENV || process.env.VERCEL_TARGET_ENV === 'preview') &&
       process.env.VERCEL_PROJECT_ID === 'prj_QU4OICxi2QPrRtK0JS83ZTaLP9bW' &&
       process.env.VERCEL_GIT_COMMIT_REF === 'aero-art-003a' &&
-      process.env.VITE_AERO_ART003_PREVIEW === 'true',
+      process.env.VITE_AERO_ART003_PREVIEW === 'true'),
     ),
     __AERO_ART_PREVIEW__: JSON.stringify(
       process.env.VERCEL_ENV === 'preview' &&

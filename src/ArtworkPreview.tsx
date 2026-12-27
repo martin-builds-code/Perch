@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
-import { catalogueRefreshMs,parseDynamicCatalogue } from './dynamicArtwork';
-import type { ArtworkManifest } from './artwork';
+import { useState } from 'react';
+import { useArtworkCatalogue } from './useArtworkCatalogue';
 import { Display } from './App';
 import { catalogueManifest } from './catalogueManifest';
 import { cases, secondaries } from './artwork/previewCases';
@@ -29,33 +28,7 @@ export default function ArtworkPreview() {
   const request = params.get('case');
   const [selected, setSelected] = useState(request && options.includes(request) ? request : options[0]);
   const [single, setSingle] = useState(params.get('single') === '1');
-  const [remote, setRemote] = useState<ArtworkManifest>();
-  const [phase, setPhase] = useState<'loading'|'fallback'|'connected'>('loading');
-  useEffect(() => {
-    if (!trial) return;
-    let stopped = false, busy = false, etag: string | null = null;
-    let abort: AbortController | undefined;
-    const refresh = async () => {
-      if (stopped || busy || document.visibilityState==='hidden') return;
-      busy=true;
-      abort=new AbortController();
-      const timeout=setTimeout(()=>abort?.abort(),4000);
-      try {
-        const response=await fetch('/api/artwork',{cache:'no-store',signal:abort.signal,
-          headers:etag?{'If-None-Match':etag}:{}});
-        if (response.status===304) return;
-        if (!response.ok) throw Error('catalogue-unavailable');
-        const manifest=parseDynamicCatalogue(await response.json());
-        if (!manifest) throw Error('catalogue-invalid');
-        if (!stopped) { etag=response.headers.get('ETag'); setRemote(manifest); setPhase('connected'); }
-      } catch { if (!stopped) { etag=null; setRemote(undefined); setPhase('fallback'); } }
-      finally { clearTimeout(timeout); busy=false; }
-    };
-    void refresh();
-    const timer=setInterval(()=>void refresh(),catalogueRefreshMs);
-    document.addEventListener('visibilitychange',refresh);
-    return ()=>{ stopped=true; abort?.abort(); clearInterval(timer); document.removeEventListener('visibilitychange',refresh); };
-  },[]);
+  const {remote,phase}=useArtworkCatalogue(trial);
   const details=extra[selected as keyof typeof extra];
   const base=cases[options[0]].aircraft;
   const fixture=details ? {...base, id:selected, manufacturer:details[0], model:details[1],

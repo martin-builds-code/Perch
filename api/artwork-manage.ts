@@ -1,12 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { authorised, sameOrigin } from '../server/auth.js';
-import { artworkPreview, invalidateCatalogue, manageArtwork } from '../server/art003/backend.js';
+import { artworkEnabled, invalidateCatalogue, manageArtwork } from '../server/art003/backend.js';
 import { assetId, brandCode, json, label, matches, privateResponse, readJson, revision, visualType } from '../server/art003/request.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   privateResponse(res);
   const query=new URL(req.url??'/', 'https://local.invalid').searchParams;
-  if (!artworkPreview() || !['GET','POST'].includes(req.method??''))
+  if (!artworkEnabled() || !['GET','POST'].includes(req.method??''))
     return json(res,404,{error:'not-found'});
   if (!authorised(req,res,false)) return;
   if (req.method==='GET') {

@@ -1,6 +1,6 @@
-import { artworkManifest } from './artwork';
-import catalogue from './artwork/catalogue.json';
-import placements from './artwork/cataloguePlacement.json';
+import { artworkManifest } from './artwork.js';
+import catalogue from './artwork/catalogue.json' with { type:'json' };
+import placements from './artwork/cataloguePlacement.json' with { type:'json' };
 
 export const catalogueManifest = {
   ...artworkManifest,
