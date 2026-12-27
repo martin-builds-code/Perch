@@ -25,3 +25,14 @@ test('released artwork stays bound to production and keeps R05 independent of ar
   assert.equal(artworkProduction(preview),false);
   assert.equal(artworkEnabled({...preview,AERO_ART003_URL:productionArtworkUrl}),false);
 });
+
+test('main preserves the accepted production deployment gates after the merge',()=>{
+  const main={...production,VERCEL_GIT_COMMIT_REF:'main'};
+  assert.ok(artworkProduction(main));
+  assert.ok(adaptiveEnabled(main));
+  assert.equal(artworkPreview(main),false);
+  assert.equal(artworkProduction({...main,AERO_ART003_PRODUCTION_ENABLED:'false'}),false);
+  assert.equal(artworkProduction({...main,AERO_ART003_URL:previewArtworkUrl}),false);
+  assert.equal(artworkEnabled({...main,VERCEL_ENV:'preview',VERCEL_TARGET_ENV:'preview'}),false);
+  assert.equal(artworkEnabled({...main,VERCEL_PROJECT_ID:'other-project'}),false);
+});
