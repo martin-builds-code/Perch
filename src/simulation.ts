@@ -1,4 +1,4 @@
-import type {ObservationEstimate} from './observation';
+import type {ObservationEstimate} from './observation.js';
 export interface Aircraft {
   id:string; manufacturer:string|null; model:string|null; operator:string|null; typeCode?:string|null;
   altitudeFt:number|null; distanceKm:number|null; origin:{code:string;name:string;iata?:string|null;icao?:string|null}|null;

@@ -1,4 +1,5 @@
 import { routeTrial } from '../server/routeTrial.js';
+import { artworkProduction } from '../server/art003/identity.js';
 import { authorised } from '../server/auth.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { liveSnapshot } from '../server/service.js';
@@ -25,11 +26,20 @@ export default async function handler(
   }
   if (!authorised(req, res)) return;
   try {
-    const snapshot = await liveSnapshot(
-      routeTrial()
-        ? (source) => res.setHeader('X-Aero-Position-Source', source)
-        : undefined,
-    );
+    const trial=routeTrial();
+    const capture=artworkProduction() && process.env.AERO_ART003_CAPTURE_ENABLED==='true' &&
+      /^[a-f0-9]{64}$/.test(process.env.AERO_ART003_CAPTURE_KEY??'');
+    let providerSnapshot=false;
+    const snapshot=await liveSnapshot(trial||capture?(source)=>{
+      if(trial) res.setHeader('X-Aero-Position-Source',source);
+      providerSnapshot=source==='provider';
+    }:undefined);
+    if (capture && providerSnapshot && snapshot.aircraft.length) {
+      try {
+        const {queueArtworkCapture}=await import('../server/art003/capture.js');
+        queueArtworkCapture(snapshot);
+      } catch { /* Artwork is optional. */ }
+    }
     res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
     res.statusCode = 200;
     res.end(JSON.stringify(snapshot));

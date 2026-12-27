@@ -5,6 +5,7 @@ import RouteTrialDisplay from './RouteTrialDisplay';
 import { useEffect, useRef, useState } from 'react';
 import { Display } from './App';
 import { catalogueManifest } from './catalogueManifest';
+import { useArtworkCatalogue } from './useArtworkCatalogue';
 import { createPoller, liveScene } from './live';
 import { createEnricher } from './enrichment';
 import type { EnrichmentBudget } from './enrichment';
@@ -40,6 +41,7 @@ const enrichmentBudget: EnrichmentBudget = {
 export default function LiveApp({
   routeTrialUntil,
 }: { routeTrialUntil?: number } = {}) {
+  const {remote}=useArtworkCatalogue(import.meta.env.VITE_AERO_ART003_PRODUCTION==='true');
   // A query enables bounded collection only after normal PIN authentication.
   const [diagnosticUntil] = useState(
     () =>
@@ -228,7 +230,7 @@ export default function LiveApp({
   return (
     <Display
       scene={display.scene}
-      manifest={catalogueManifest}
+      manifest={remote??catalogueManifest}
       catalogue
       live
       enrichmentCredit={display.credited}

@@ -34,7 +34,7 @@ export function fitArtwork(
   obstacles: Rectangle[],
 ) {
   const frame = asset.frame ?? asset;
-  const silhouette = bands[asset.id as keyof typeof bands] ?? [[0, 1000]];
+  const silhouette = asset.alphaBands ?? bands[asset.id as keyof typeof bands] ?? [[0, 1000]];
   const ratio = frame.height / frame.width;
   const maxWidth = Math.floor(Math.min(region.right - region.left, (region.bottom - region.top) / ratio));
   for (let width = maxWidth; width >= 32; width -= 4) {
