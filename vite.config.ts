@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
   define: {
     __AERO_ART_PREVIEW__: JSON.stringify(
       process.env.VERCEL_ENV === 'preview' &&
-      process.env.VERCEL_GIT_COMMIT_REF === 'aero-art-001',
+      ['aero-art-001','aero-art-003a'].includes(process.env.VERCEL_GIT_COMMIT_REF ?? ''),
     ),
   },
   plugins: [

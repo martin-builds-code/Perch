@@ -1,5 +1,6 @@
-import suppliedManifest from './artwork/manifest.json';
-import type { Aircraft } from './simulation';
+import suppliedManifest from './artwork/manifest.json' with { type:'json' };
+import type { Aircraft } from './simulation.js';
+import { artworkObjectPath } from './artworkPath.js';
 
 export interface ArtworkPlacement {
   width: number;
@@ -19,6 +20,7 @@ export interface ArtworkAsset {
   families?: string[];
   brandCode?: string;
   typeDefault?: boolean;
+  alphaBands?: readonly (readonly [number, number] | null)[];
   frame?: { x: number; y: number; width: number; height: number };
   // One presentation-only placement per viewport, shared by every layout mode.
   placement?: { regular: ArtworkPlacement; compact: ArtworkPlacement };
@@ -26,6 +28,8 @@ export interface ArtworkAsset {
 export interface ArtworkManifest {
   version: number;
   aircraft: readonly ArtworkAsset[];
+  aliases?: Readonly<Record<string, string>>;
+  dynamic?: boolean;
   clouds: ArtworkAsset;
 }
 export const artworkManifest: ArtworkManifest = suppliedManifest;
@@ -52,6 +56,12 @@ export function secondaryName(a: Aircraft) {
   return full;
 }
 
+function validArtworkPath(path: string) {
+  return /^\/aircraft\/[a-z0-9][a-z0-9/_-]*\.(png|webp)$/.test(path) ||
+    (path.startsWith('/api/artwork-image?file=') &&
+      artworkObjectPath.test(path.slice('/api/artwork-image?file='.length)));
+}
+
 export function approvedAsset(
   asset: ArtworkAsset | undefined,
   preview = false,
@@ -64,9 +74,8 @@ export function approvedAsset(
     Number.isInteger(asset.height) &&
     asset.width > 0 &&
     asset.height > 0 &&
-    /^\/aircraft\/[a-z0-9][a-z0-9/_-]*\.(png|webp)$/.test(asset.src ?? '') &&
-    (!asset.webp ||
-      /^\/aircraft\/[a-z0-9][a-z0-9/_-]*\.webp$/.test(asset.webp)) &&
+    validArtworkPath(asset.src ?? '') &&
+    (!asset.webp || (asset.webp.endsWith('.webp') && validArtworkPath(asset.webp))) &&
     (!frame ||
       ([frame.x, frame.y, frame.width, frame.height].every(Number.isInteger) &&
         frame.x >= 0 &&
@@ -134,34 +143,58 @@ export function positivelyIdentifiedHelicopter(a: Aircraft): boolean {
   return !!e && e.category === 'helicopter' && e.confidence === 'confirmed' &&
     e.source === 'verified-type-classification' && normalizedType(e.typeCode) === type;
 }
-export function catalogueArtworkFor(a: Aircraft, manifest = artworkManifest) {
-  const approved = manifest.aircraft.filter(asset => approvedAsset(asset, true));
+export function artworkGroup(a: Aircraft, manifest: ArtworkManifest) {
   const type = normalizedType(a.typeCode);
-  const exact = (type ? approved.filter(asset => asset.typeCodes?.includes(type)) : []);
-  // Sole explicit pilot exception: A337 uses its Airbus livery by type.
-  if (type === 'A337') {
-    const defaults = exact.filter(asset => asset.typeDefault && asset.brandCode === 'AIRBUS');
-    if (defaults.length === 1) return defaults[0];
-  }
-  const brand = representativeBrand(a);
-  const branded = brand ? exact.filter(asset => asset.brandCode === brand) : [];
-  const neutral = exact.filter(asset => !asset.brandCode || asset.brandCode === 'NEUTRAL');
-  // Ambiguous or missing brand: never select an arbitrary branded asset.
-  if (branded.length === 1) return branded[0];
-  if (neutral.length === 1) return neutral[0];
-  // Category-specific fallback only when independently identified. If the
-  // helicopter artwork is missing, omit art rather than show a passenger jet.
+  if (!type || !/^[A-Z][A-Z0-9]{1,3}$/.test(type) || ['ZZZZ', 'UNKN', 'NONE'].includes(type))
+    return null;
+  const family = manifest.aliases?.[type] ?? type;
+  const callsign = a.callsign?.trim().toUpperCase() ?? '';
+  // EC35 is the EC135/H135 designator. A UKP callsign alone cannot establish
+  // this visual; known contrary operating/livery evidence vetoes the hint.
+  const current = a.artworkIdentity?.currentOperatorCode?.trim().toUpperCase();
+  const compatible = (prefix: string) =>
+    new RegExp(`^${prefix}[0-9][A-Z0-9]{0,4}$`).test(callsign) &&
+    !a.artworkIdentity?.incompatibleLivery && (!current || current === prefix);
+  const npas = manifest.dynamic && type === 'EC35' && compatible('UKP');
+  const virginTrial = manifest.dynamic && type === 'A35K' && compatible('VIR');
+  const brand = type === 'A337' ? 'AIRBUS' : npas ? 'UKP' : virginTrial ? 'VIR' : representativeBrand(a);
+  return { type, family, brand };
+}
+
+export function resolveCatalogueArtwork(a: Aircraft, manifest = artworkManifest) {
+  const approved = manifest.aircraft.filter(asset => approvedAsset(asset, true));
+  const group = artworkGroup(a, manifest);
+  const levels = group ? [...new Set([group.type, group.family])] : [];
+  const unique = (items: ArtworkAsset[]) => items.length === 1 ? items[0] : undefined;
+  const at = (type: string, brand: string | null) => unique(approved.filter(asset =>
+    asset.typeCodes?.includes(type) && (brand === null
+      ? !asset.brandCode || asset.brandCode === 'NEUTRAL'
+      : asset.brandCode === brand && (brand !== 'AIRBUS' || asset.typeDefault))));
+  const branded = group?.brand ? levels.map(code => at(code, group.brand)).find(Boolean) : undefined;
+  const neutral = levels.map(code => at(code, null)).find(Boolean);
+  const exactOrFamily = branded ?? neutral;
+  if (exactOrFamily) return { asset: exactOrFamily, group, branded, neutral };
+
   if (positivelyIdentifiedHelicopter(a)) {
-    const helicopter = approved.filter(asset => asset.id === 'generic-helicopter' &&
-      asset.families?.includes('helicopter') && (!asset.brandCode || asset.brandCode === 'NEUTRAL'));
-    return helicopter.length === 1 ? helicopter[0] : undefined;
+    const generic = unique(approved.filter(asset => asset.id === 'generic-helicopter' &&
+      asset.families?.includes('helicopter') && (!asset.brandCode || asset.brandCode === 'NEUTRAL')));
+    return { asset: generic, group, branded, neutral };
   }
-  // Preserve original A380 model-name fallback only in absence of a type code.
-  if (!type && /^Airbus A380(?:[-\s]|$)/i.test(aircraftName(a))) {
-    const a380 = approved.find(asset => asset.id === 'airbus-a380-800' && !asset.brandCode);
-    if (a380) return a380;
+  if (!normalizedType(a.typeCode) && /^Airbus A380(?:[-\s]|$)/i.test(aircraftName(a))) {
+    const asset = approved.find(x => x.id === 'airbus-a380-800' && !x.brandCode);
+    if (asset) return { asset, group, branded, neutral };
   }
-  return approved.find(asset => asset.id === 'generic-narrow-body' && !asset.brandCode);
+  // The bundled generic is a narrowbody jet. In the dynamic catalogue,
+  // unknown, propeller and distinct widebody types need an appropriate asset.
+  const generic = !manifest.dynamic || (group &&
+    /^(?:A31[89]|A32[01]|A2[01]N|B73[6-9]|B3[789]M)$/.test(group.type))
+    ? approved.find(asset => asset.id === 'generic-narrow-body' && !asset.brandCode)
+    : undefined;
+  return { asset: generic, group, branded, neutral };
+}
+
+export function catalogueArtworkFor(a: Aircraft, manifest = artworkManifest) {
+  return resolveCatalogueArtwork(a, manifest).asset;
 }
 
 export function prominentRoute(a: Aircraft) {

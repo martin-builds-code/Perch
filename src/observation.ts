@@ -1,5 +1,5 @@
-import type { LiveAircraft } from './liveTypes';
-import { CURRENT_AGE_MS } from './liveTypes';
+import type { LiveAircraft } from './liveTypes.js';
+import { CURRENT_AGE_MS } from './liveTypes.js';
 // Transparent trial parameters, not fitted probabilities of seeing/hearing a flight.
 export const OBSERVATION_POLICY = {
   horizonSeconds: 180,
