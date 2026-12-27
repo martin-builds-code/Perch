@@ -5,9 +5,10 @@ export const previewArtworkUrl = 'https://rdakkpujsycvvhyxrhvc.supabase.co';
 export const productionArtworkUrl = 'https://jjtkwqscfukioutgnxgc.supabase.co';
 
 export function artworkProductionRelease(env = process.env) {
+  const ref=env.VERCEL_GIT_COMMIT_REF;
   return env.VERCEL==='1' && env.VERCEL_ENV==='production' &&
     (!env.VERCEL_TARGET_ENV || env.VERCEL_TARGET_ENV==='production') &&
-    env.VERCEL_PROJECT_ID===ISOLATED_STAGE3_PROJECT && env.VERCEL_GIT_COMMIT_REF===artworkBranch &&
+    env.VERCEL_PROJECT_ID===ISOLATED_STAGE3_PROJECT && (ref==='main' || ref===artworkBranch) &&
     env.AERO_PRODUCTION_LIVE_ENABLED==='true';
 }
 export function artworkProduction(env = process.env) {
