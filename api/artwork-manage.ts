@@ -5,14 +5,18 @@ import { assetId, brandCode, json, label, matches, privateResponse, readJson, re
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   privateResponse(res);
-  if (!artworkPreview() || req.url?.includes('?') || !['GET','POST'].includes(req.method??''))
+  const query=new URL(req.url??'/', 'https://local.invalid').searchParams;
+  if (!artworkPreview() || !['GET','POST'].includes(req.method??''))
     return json(res,404,{error:'not-found'});
   if (!authorised(req,res,false)) return;
   if (req.method==='GET') {
-    try { return json(res,200,await manageArtwork('dashboard')); }
+    const page=query.get('page')??'0';
+    if (!/^\d{1,4}$/.test(page) || [...query].some(([key])=>key!=='page') || [...query].length>1)
+      return json(res,400,{error:'invalid-page'});
+    try { return json(res,200,await manageArtwork('dashboard',{page:Number(page)})); }
     catch { return json(res,503,{error:'artwork-unavailable'}); }
   }
-  if (!sameOrigin(req)) return json(res,403,{error:'invalid-origin'});
+  if ([...query].length || !sameOrigin(req)) return json(res,403,{error:'invalid-origin'});
   let data: Record<string,unknown>;
   try { data=await readJson(req,4096); }
   catch { return json(res,400,{error:'invalid-request'}); }
@@ -23,6 +27,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   } else if (action==='priority') {
     if (!matches(type,visualType)||!matches(brand,brandCode)||typeof enabled!=='boolean')
       return json(res,400,{error:'invalid-group'});
+  } else if (action==='operator-alias') {
+    const {kind,identifier}=data;
+    const pattern=kind==='prefix'?/^[A-Z]{3}$/:/^[A-Z][A-Z0-9]{2,7}$/;
+    if (!matches(type,visualType) || (kind!=='prefix'&&kind!=='exact') || !matches(identifier,pattern)
+      || (brand!==null && !matches(brand,/^(?:[A-Z]{3}|NWAA)$/)))
+      return json(res,400,{error:'invalid-operator-alias'});
   } else if (action==='alias') {
     if (!matches(type,visualType) || (family!==null &&
       (!matches(family,visualType) || type===family || data.compatible!==true)))

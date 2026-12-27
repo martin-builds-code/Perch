@@ -33,7 +33,6 @@ export async function verifyVariants(input: Record<string,unknown>) {
     throw Error('variant-mismatch');
 
   let left=width, right=-1, top=height, bottom=-1, transparent=0, opaque=0;
-  const bands = Array.from({length:24},()=>[width,-1]);
   for (let y=0; y<height; y++) {
     for (let x=0; x<width; x++) {
       const offset=(y*width+x)*4+3;
@@ -46,15 +45,24 @@ export async function verifyVariants(input: Record<string,unknown>) {
       right=Math.max(right,x);
       top=Math.min(top,y);
       bottom=Math.max(bottom,y);
-      const band=bands[Math.floor(y*24/height)];
-      band[0]=Math.min(band[0],x);
-      band[1]=Math.max(band[1],x);
     }
   }
   if (transparent<width*height*0.02 || opaque<width*height*0.01 ||
       right-left<width*0.2 || bottom-top<height*0.1) throw Error('invalid-alpha');
   const frame={x:left,y:top,width:right-left+1,height:bottom-top+1};
-  const alphaBands=bands.map(([lo,hi])=>hi<lo?null:[Math.floor(lo*1000/width),Math.ceil((hi+1)*1000/width)]);
+  // The display fits the cropped silhouette, so each horizontal and vertical
+  // band is relative to the visible frame rather than the transparent canvas.
+  const alphaBands=Array.from({length:24},(_,i)=>{
+    let lo=right+1, hi=-1;
+    const from=top+Math.floor(i*frame.height/24);
+    const end=top+Math.ceil((i+1)*frame.height/24);
+    for(let y=from;y<end;y++) for(let x=left;x<=right;x++) {
+      if(png.data[(y*width+x)*4+3]<24) continue;
+      lo=Math.min(lo,x);
+      hi=Math.max(hi,x);
+    }
+    return hi<lo?null:[Math.floor((lo-left)*1000/frame.width),Math.ceil((hi+1-left)*1000/frame.width)];
+  });
   return {width,height,frame,alphaBands};
 }
 

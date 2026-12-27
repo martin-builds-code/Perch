@@ -1,9 +1,8 @@
-import { artworkObjectPath } from '../../src/artworkPath.js';
+import { storageBridge, storageGateway } from './storage.js';
 import { isolatedStage3Preview } from '../previewIdentity.js';
 
 const url = 'https://rdakkpujsycvvhyxrhvc.supabase.co';
-export const catalogueLimit = 512 * 1024;
-const imageLimit = 1572864;
+export const catalogueLimit = 2 * 1024 * 1024;
 const maxAge = 12_000;
 
 export function artworkPreview(env = process.env) {
@@ -32,7 +31,7 @@ async function body(url: string, init: RequestInit, limit: number) {
 export function invalidateCatalogue() { cache = undefined; }
 
 export async function manageArtwork(operation: string, data: Record<string, unknown> = {}) {
-  const capability = process.env.AERO_ART003_GATEWAY ?? '';
+  const capability = storageGateway();
   if (!artworkPreview() || !/^[a-f0-9]{64}$/.test(capability)) throw Error('artwork-unavailable');
   const {bytes} = await body(url+'/rest/v1/rpc/art003_manage', {
     method:'POST', headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
@@ -40,31 +39,40 @@ export async function manageArtwork(operation: string, data: Record<string, unkn
   }, 2*1024*1024);
   return JSON.parse(bytes.toString('utf8'));
 }
-let cache: {expires:number; value: unknown} | undefined;
-let pending: Promise<unknown> | undefined;
-export function readCatalogue() {
-  if (cache && Date.now()<cache.expires) return Promise.resolve(cache.value);
-  if (pending) return pending;
-  pending = body(url+'/rest/v1/rpc/art003_catalogue',{
-    method:'POST',headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},body:'{}',
-  },catalogueLimit).then(({bytes})=>{
-    const value = JSON.parse(bytes.toString('utf8'));
-    cache = {expires:Date.now()+maxAge,value};
-    return value;
-  }).finally(()=>{pending=undefined;});
-  return pending;
+type CatalogueEntry = {version: number; [key: string]: unknown};
+let cache: {expires:number; value: CatalogueEntry} | undefined;
+export async function readCatalogue(known=0): Promise<CatalogueEntry> {
+  if (cache && Date.now()<cache.expires && cache.value.version>=known) {
+    return cache.value.version===known?{version:known}:cache.value;
+  }
+  const {bytes}=await body(url+'/rest/v1/rpc/art003_catalogue_v2',{
+    method:'POST',headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
+    body:JSON.stringify({known}),
+  },catalogueLimit);
+  const value=JSON.parse(bytes.toString('utf8')) as CatalogueEntry;
+  if (!Number.isSafeInteger(value.version) || value.version<1 ||
+      (value.version!==known && !Array.isArray(value.entries))) throw Error('catalogue-invalid');
+  if (Array.isArray(value.entries)) cache={expires:Date.now()+maxAge,value};
+  return value;
+}
+export function artworkStorage() {
+  if (!artworkPreview()) throw Error('storage-unavailable');
+  return storageBridge(url,process.env.AERO_ART003_KEY!,storageGateway());
 }
 export async function readArtworkObject(path: string) {
-  if (!artworkObjectPath.test(path)) throw new Error('artwork-path');
-  const mime = path.endsWith('.webp') ? 'image/webp' : 'image/png';
-  // Managed publications use the canonical slot ID as the filename.
-  const [,type,brand,filename] = path.split('/');
-  if (filename.split('.')[0] === (type+'-'+brand).toLowerCase()) {
-    const encoded: unknown = await manageArtwork('image',{file:path});
-    if (typeof encoded !== 'string' || encoded.length > 2*1024*1024) throw Error('artwork-missing');
-    return {bytes:Buffer.from(encoded,'base64'),mime};
+  return artworkStorage().read(path);
+}
+export async function cleanupArtwork() {
+  const objects=await manageArtwork('cleanup') as {digest:string;png:string;webp:string}[];
+  const storage=artworkStorage();
+  let removed=0;
+  const batch=objects.slice(0,3);
+  for(const entry of batch) {
+    try {
+      await storage.remove([entry.png,entry.webp]);
+      const result=await manageArtwork('cleanup-complete',{digest:entry.digest});
+      if(result.ok) removed++;
+    } catch { /* A retired staging entry remains eligible for cleanup retry. */ }
   }
-  const r = await body(url+'/storage/v1/object/public/aero-art003/'+path,{},imageLimit);
-  if (r.contentType !== mime) throw new Error('artwork-format');
-  return {...r,mime};
+  return {eligible:objects.length,attempted:batch.length,removed};
 }

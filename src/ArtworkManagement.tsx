@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import './artworkManagement.css';
+import type { ArtworkOperatorAlias } from './artwork';
 
 type Entry = {
   id: string; revision: number; type_code: string; brand: string;
@@ -12,6 +13,8 @@ type Group = {
 };
 type Catalogue = {
   assets: Entry[];
+  assetCount: number;
+  operatorAliases: ArtworkOperatorAlias[];
   aliases: {type_code: string; visual_type: string; reason: string}[];
   queue: Group[];
   audit: {event_id: number; at: string; action: string; target: string; reason: string}[];
@@ -28,6 +31,7 @@ const errors: Record<string,string> = {
   'incompatible-alias': 'Choose an active visual family. Aliases cannot chain, hide an exact catalogue entry, or move an existing queue group.',
   'unsupported-replacement': 'This fallback image has no aircraft-type request group.',
   'group-missing': 'The request group no longer exists.',
+  'operator-alias-conflict': 'An overlapping identifier is assigned a different brand for this aircraft type.',
   'artwork-unavailable': 'The isolated artwork database is unavailable. Try again when it is online.',
 };
 
@@ -35,18 +39,19 @@ export default function ArtworkManagement() {
   const [catalogue,setCatalogue]=useState<Catalogue>();
   const [tab,setTab]=useState<'catalogue'|'queue'|'history'>('catalogue');
   const [filter,setFilter]=useState('');
+  const [page,setPage]=useState(0);
   const [selected,setSelected]=useState('');
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const [change,setChange]=useState<Change>();
   const [reason,setReason]=useState('');
   const read=useCallback(async (signal?: AbortSignal) => {
-    const response=await fetch(endpoint,{cache:'no-store',signal});
+    const response=await fetch(endpoint+'?page='+page,{cache:'no-store',signal});
     if (response.status===401) window.dispatchEvent(new Event('aero-auth-required'));
     if (!response.ok) throw Error(errors['artwork-unavailable']);
     const result=await response.json() as Catalogue;
     setCatalogue(result);
-  },[]);
+  },[page]);
   useEffect(()=>{
     const controller=new AbortController();
     void read(controller.signal).catch((error: Error)=>{
@@ -97,8 +102,8 @@ export default function ArtworkManagement() {
     {!catalogue&&!notice&&<p>Loading artwork…</p>}
     {change&&<form className="artwork-panel" onSubmit={submit}>
       <h2>{change.action==='replace'?'Request replacement':change.action==='priority'?
-        change.enabled?'Raise request priority':'Restore frequency order':String(change.action).replace(/^./,c=>c.toUpperCase())}</h2>
-      <p>{String(change.id??[change.type,change.brand??change.family].filter(Boolean).join(' / '))}</p>
+        change.enabled?'Raise request priority':'Restore frequency order':change.action==='operator-alias'?'Review operator artwork alias':String(change.action).replace(/^./,c=>c.toUpperCase())}</h2>
+      <p>{String(change.id??[change.type,change.identifier,change.brand??change.family].filter(Boolean).join(' / '))}</p>
       {change.action==='replace'&&<p>The current revision stays visible until a replacement is published.</p>}
       {['disable','reject'].includes(change.action)&&
         <p>The selected revision will leave the display. Its files and decision will remain in history.</p>}
@@ -114,7 +119,12 @@ export default function ArtworkManagement() {
       <div className="artwork-columns">
         <section className="artwork-panel">
           <h2>Catalogue</h2>
-          <label>Filter by type, model or brand<input value={filter} onChange={e=>setFilter(e.target.value)}/></label>
+          {catalogue.assetCount>64&&<div className="artwork-actions">
+            <button disabled={page===0} onClick={()=>setPage(page-1)}>Previous page</button>
+            <span>Page {page+1} of {Math.ceil(catalogue.assetCount/64)}</span>
+            <button disabled={(page+1)*64>=catalogue.assetCount} onClick={()=>setPage(page+1)}>Next page</button>
+          </div>}
+          <label>{catalogue.assetCount>64?'Filter this page by type, model or brand':'Filter by type, model or brand'}<input value={filter} onChange={e=>setFilter(e.target.value)}/></label>
           <label>Artwork revision<select value={entry?entryKey(entry):''} onChange={e=>setSelected(e.target.value)}>
             {!entries.length&&<option value="">No matching artwork</option>}
             {entries.map(a=><option key={entryKey(a)} value={entryKey(a)}>
@@ -152,15 +162,34 @@ export default function ArtworkManagement() {
           e.preventDefault();
           const form=new FormData(e.currentTarget);
           confirm({action:'alias',type:String(form.get('type')).trim().toUpperCase(),
-            family:String(form.get('family')),compatible:true});
+            family:String(form.get('family')).trim().toUpperCase(),compatible:true});
         }}>
           <label>Aircraft type<input name="type" pattern="[A-Za-z][A-Za-z0-9]{1,3}" maxLength={4} required/></label>
-          <label>Compatible family<select name="family" required>
-            <option value="">Select family</option>
-            {[...new Set(catalogue.assets.filter(a=>a.active&&a.type_code.length<=4&&a.type_code!=='HELI')
-              .map(a=>a.type_code))].sort().map(type=><option key={type}>{type}</option>)}
-          </select></label>
+          <label>Compatible family code<input name="family" pattern="[A-Za-z][A-Za-z0-9]{1,3}" maxLength={4} required/></label>
           <button>Review alias</button>
+        </form>
+      </section>
+      <section className="artwork-panel">
+        <h2>Operator artwork aliases</h2>
+        <p>Use exact flight identifiers unless a whole callsign prefix is approved for the specific aircraft type.</p>
+        <ul>{catalogue.operatorAliases.map(rule=><li key={rule.type_code+rule.kind+rule.identifier}>
+          {rule.type_code} · {rule.kind} {rule.identifier} → {rule.brand} · {rule.reason}{' '}
+          <button onClick={()=>confirm({action:'operator-alias',type:rule.type_code,kind:rule.kind,
+            identifier:rule.identifier,brand:null})}>Remove {rule.identifier} alias</button>
+        </li>)}</ul>
+        <form onSubmit={e=>{
+          e.preventDefault();
+          const form=new FormData(e.currentTarget);
+          confirm({action:'operator-alias',type:String(form.get('type')).trim().toUpperCase(),
+            kind:form.get('kind'),identifier:String(form.get('identifier')).trim().toUpperCase(),
+            brand:String(form.get('brand')).trim().toUpperCase()});
+        }}>
+          <label>Aircraft type<input name="type" maxLength={4} required/></label>
+          <label>Match<select name="kind"><option value="exact">Exact flight identifier</option>
+            <option value="prefix">Approved callsign prefix</option></select></label>
+          <label>Flight identifier or prefix<input name="identifier" maxLength={8} required/></label>
+          <label>Artwork brand code<input name="brand" maxLength={4} required/></label>
+          <button>Review operator alias</button>
         </form>
       </section>
     </>}

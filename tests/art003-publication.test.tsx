@@ -24,8 +24,7 @@ void test('validates decoded image pairs and derives silhouette from alpha',asyn
   const geometry=await verifyVariants(await pair());
   assert.deepEqual(geometry.frame,{x:20,y:12,width:80,height:36});
   assert.equal(geometry.alphaBands.length,24);
-  assert.equal(geometry.alphaBands[0],null);
-  assert.ok(geometry.alphaBands[12]);
+  assert.ok(geometry.alphaBands.every(band=>band?.[0]===0 && band[1]===1000));
 });
 void test('rejects mislabeled, incomplete, opaque, oversized and incompatible pairs',async()=>{
   const valid=await pair();

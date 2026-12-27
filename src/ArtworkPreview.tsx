@@ -12,12 +12,14 @@ const options = [
   'ryanair-b738', 'jet2-a21n', 'neutral-b738', 'neutral-a21n',
   'neutral-a320', 'neutral-b38m', 'neutral-a319', 'neutral-e145',
   'neutral-at76', 'belugaxl', 'chinook', 'h145', 'a380', 'unknown-type',
-  'standby', 'delayed', 'long-text', 'virgin-a350', 'npas-h135', 'freighter-747', 'piper-pa28',
+  'standby', 'delayed', 'long-text', 'virgin-a350', 'npas-h135', 'nwaa-h135', 'aer-lingus-eag', 'freighter-747', 'piper-pa28',
 ];
 const trial = import.meta.env.VITE_AERO_ART003_PREVIEW === 'true';
 const extra = {
   'virgin-a350': ['Airbus','A350-1000','A35K','VIR103','Virgin Atlantic'],
   'npas-h135': ['Airbus','H135','EC35','UKP13',null],
+  'nwaa-h135': ['Airbus','H135','EC35','HELMED75','North West Air Ambulance'],
+  'aer-lingus-eag': ['ATR','72-600','AT76','EAG431','Emerald Airlines'],
   'freighter-747': ['Boeing','747-8F','B748','CJT04',null],
   'piper-pa28': ['Piper','PA-28','PA28',null,null],
 } as const;
@@ -31,7 +33,7 @@ export default function ArtworkPreview() {
   const [phase, setPhase] = useState<'loading'|'fallback'|'connected'>('loading');
   useEffect(() => {
     if (!trial) return;
-    let stopped = false, busy = false;
+    let stopped = false, busy = false, etag: string | null = null;
     let abort: AbortController | undefined;
     const refresh = async () => {
       if (stopped || busy || document.visibilityState==='hidden') return;
@@ -39,12 +41,14 @@ export default function ArtworkPreview() {
       abort=new AbortController();
       const timeout=setTimeout(()=>abort?.abort(),4000);
       try {
-        const response=await fetch('/api/artwork',{cache:'no-store',signal:abort.signal});
+        const response=await fetch('/api/artwork',{cache:'no-store',signal:abort.signal,
+          headers:etag?{'If-None-Match':etag}:{}});
+        if (response.status===304) return;
         if (!response.ok) throw Error('catalogue-unavailable');
         const manifest=parseDynamicCatalogue(await response.json());
         if (!manifest) throw Error('catalogue-invalid');
-        if (!stopped) { setRemote(manifest); setPhase('connected'); }
-      } catch { if (!stopped) { setRemote(undefined); setPhase('fallback'); } }
+        if (!stopped) { etag=response.headers.get('ETag'); setRemote(manifest); setPhase('connected'); }
+      } catch { if (!stopped) { etag=null; setRemote(undefined); setPhase('fallback'); } }
       finally { clearTimeout(timeout); busy=false; }
     };
     void refresh();

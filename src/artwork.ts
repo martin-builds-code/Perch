@@ -25,11 +25,19 @@ export interface ArtworkAsset {
   // One presentation-only placement per viewport, shared by every layout mode.
   placement?: { regular: ArtworkPlacement; compact: ArtworkPlacement };
 }
+export interface ArtworkOperatorAlias {
+  type_code: string;
+  kind: 'exact' | 'prefix';
+  identifier: string;
+  brand: string;
+  reason: string;
+}
 export interface ArtworkManifest {
   version: number;
   aircraft: readonly ArtworkAsset[];
   aliases?: Readonly<Record<string, string>>;
   dynamic?: boolean;
+  operatorAliases?: readonly ArtworkOperatorAlias[];
   clouds: ArtworkAsset;
 }
 export const artworkManifest: ArtworkManifest = suppliedManifest;
@@ -155,9 +163,17 @@ export function artworkGroup(a: Aircraft, manifest: ArtworkManifest) {
   const compatible = (prefix: string) =>
     new RegExp(`^${prefix}[0-9][A-Z0-9]{0,4}$`).test(callsign) &&
     !a.artworkIdentity?.incompatibleLivery && (!current || current === prefix);
-  const npas = manifest.dynamic && type === 'EC35' && compatible('UKP');
+  const operatorType = type==='H135' && family==='EC35' ? family : type;
+  const applicable = manifest.operatorAliases?.filter(rule => rule.type_code===operatorType &&
+    (rule.kind==='exact' ? callsign===rule.identifier :
+      new RegExp(`^${rule.identifier}[0-9][A-Z0-9]{0,4}$`).test(callsign)));
+  const alias = applicable?.find(rule=>rule.kind==='exact') ?? applicable?.[0];
+  const acceptedAlias = alias && applicable?.every(rule=>rule.brand===alias.brand) &&
+    !a.artworkIdentity?.incompatibleLivery && (!current || current===alias.brand ||
+      current===alias.identifier.replace(/\d.*$/,'') || brandAliases[current]===alias.brand);
+  const npas = manifest.dynamic && !manifest.operatorAliases && type === 'EC35' && compatible('UKP');
   const virginTrial = manifest.dynamic && type === 'A35K' && compatible('VIR');
-  const brand = type === 'A337' ? 'AIRBUS' : npas ? 'UKP' : virginTrial ? 'VIR' : representativeBrand(a);
+  const brand = type === 'A337' ? 'AIRBUS' : acceptedAlias ? alias.brand : npas ? 'UKP' : virginTrial ? 'VIR' : representativeBrand(a);
   return { type, family, brand };
 }
 

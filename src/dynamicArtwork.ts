@@ -1,6 +1,6 @@
 import { approvedAsset } from './artwork';
 import { artworkObjectPath } from './artworkPath';
-import type { ArtworkAsset, ArtworkManifest } from './artwork';
+import type { ArtworkAsset, ArtworkManifest, ArtworkOperatorAlias } from './artwork';
 import { catalogueManifest } from './catalogueManifest';
 
 const record = (v: unknown): v is Record<string, unknown> =>
@@ -10,13 +10,35 @@ export const catalogueRefreshMs = 30_000;
 
 // Supabase rows are metadata only. Untrusted URLs never reach the UI.
 export function parseDynamicCatalogue(raw: unknown): ArtworkManifest | undefined {
-  if (!record(raw) || !Array.isArray(raw.entries) || raw.entries.length > 128 ||
+  if (!record(raw) || !Array.isArray(raw.entries) || raw.entries.length > 512 ||
       !record(raw.aliases) || Object.keys(raw.aliases).length > 128) return;
   const aliases: Record<string,string> = {};
   for (const [key,value] of Object.entries(raw.aliases)) {
     if (!typeCode.test(key) || typeof value !== 'string' || !typeCode.test(value) ||
       key === value || value in raw.aliases) return;
     aliases[key] = value;
+  }
+  let operatorAliases: ArtworkOperatorAlias[] | undefined;
+  if (raw.operatorAliases !== undefined) {
+    if (!Array.isArray(raw.operatorAliases) || raw.operatorAliases.length>128) return;
+    const rows: ArtworkOperatorAlias[] = [];
+    const keys=new Set<string>();
+    for (const rule of raw.operatorAliases) {
+      if (!record(rule) || typeof rule.type_code!=='string' || !typeCode.test(rule.type_code) ||
+          typeof rule.identifier!=='string' || (rule.kind==='prefix' ? !/^[A-Z]{3}$/.test(rule.identifier) :
+            rule.kind!=='exact' || !/^[A-Z][A-Z0-9]{2,7}$/.test(rule.identifier)) ||
+          typeof rule.brand!=='string' || !/^(?:[A-Z]{3}|NWAA)$/.test(rule.brand) ||
+          typeof rule.reason!=='string' || !rule.reason.trim() || rule.reason.length>240) return;
+      const key=rule.type_code+':'+rule.kind+':'+rule.identifier;
+      if (keys.has(key)) return;
+      keys.add(key);
+      rows.push({type_code:rule.type_code,kind:rule.kind==='prefix'?'prefix':'exact',identifier:rule.identifier,brand:rule.brand,reason:rule.reason});
+    }
+    for(const exact of rows.filter(r=>r.kind==='exact')) {
+      if(rows.some(r=>r.kind==='prefix' && r.type_code===exact.type_code && r.brand!==exact.brand &&
+        new RegExp(`^${r.identifier}[0-9][A-Z0-9]{0,4}$`).test(exact.identifier))) return;
+    }
+    operatorAliases=rows;
   }
   const types = new Set();
   const ids = new Set();
@@ -25,7 +47,7 @@ export function parseDynamicCatalogue(raw: unknown): ArtworkManifest | undefined
     if (!record(row) || !record(row.asset) || typeof row.id !== 'string' ||
         !/^[a-z0-9][a-z0-9-]{0,63}$/.test(row.id) ||
         typeof row.type_code !== 'string' || !/^(?:[A-Z][A-Z0-9]{1,3}|GENERIC|HELI)$/.test(row.type_code) ||
-        typeof row.brand !== 'string' || !/^(?:[A-Z]{3}|NEUTRAL|AIRBUS)$/.test(row.brand) ||
+        typeof row.brand !== 'string' || !/^(?:[A-Z]{3}|NWAA|NEUTRAL|AIRBUS)$/.test(row.brand) ||
         !Number.isSafeInteger(row.revision) || Number(row.revision) < 1 ||
         typeof row.model !== 'string' || row.model.length > 80 ||
         typeof row.manufacturer !== 'string' || row.manufacturer.length > 80 ||
@@ -67,5 +89,5 @@ export function parseDynamicCatalogue(raw: unknown): ArtworkManifest | undefined
     if (!approvedAsset(asset)) return;
     aircraft.push(asset);
   }
-  return { ...catalogueManifest, aircraft, aliases, dynamic:true };
+  return { ...catalogueManifest, aircraft, aliases, operatorAliases, dynamic:true };
 }

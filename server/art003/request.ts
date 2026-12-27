@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 export const visualType=/^[A-Z][A-Z0-9]{1,3}$/;
-export const brandCode=/^(?:[A-Z]{3}|NEUTRAL|AIRBUS)$/;
+export const brandCode=/^(?:[A-Z]{3}|NWAA|NEUTRAL|AIRBUS)$/;
 export const assetId=/^[a-z0-9][a-z0-9-]{0,63}$/;
 export const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 export function matches(value: unknown, pattern: RegExp): value is string {
