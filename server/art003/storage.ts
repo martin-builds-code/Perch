@@ -17,7 +17,7 @@ export function sha256(bytes: Buffer | string) {
 }
 function mimeFor(path: string) { return path.endsWith('.webp') ? 'image/webp' : 'image/png'; }
 
-export function storageBridge(origin: string, key: string, capability: string, fetcher = fetch) {
+export function storageBridge(origin: string, key: string, capability: string, fetcher = fetch, writeToken?: () => Promise<string>) {
   const base=origin+'/storage/v1/object';
   function call(path: string, options: RequestInit, staging: boolean) {
     return fetcher(base+path, {
@@ -47,13 +47,17 @@ export function storageBridge(origin: string, key: string, capability: string, f
     } finally { await reader.cancel().catch(()=>undefined); }
     return {bytes:Buffer.concat(parts),mime};
   }
+  async function mutationHeaders(): Promise<Record<string,string>> {
+    return writeToken ? {Authorization:'Bearer '+await writeToken()} : {};
+  }
   async function ensure(path: string, bytes: Buffer, checksum: string) {
     if (!managed.test(path)) throw Error('artwork-path');
     // An immutable upload can race with the same retry. Verify bytes rather
     // than trusting a duplicate response or allowing an upsert.
+    const authorization=await mutationHeaders();
     try {
       const upload=await call('/'+deliveryBucket+'/'+path,{
-        method:'POST',headers:{'Content-Type':mimeFor(path),'x-upsert':'false','cache-control':'86400'},
+        method:'POST',headers:{'Content-Type':mimeFor(path),'x-upsert':'false','cache-control':'86400',...authorization},
         body:new Blob([new Uint8Array(bytes)]),
       },true);
       await upload.body?.cancel();
@@ -66,7 +70,7 @@ export function storageBridge(origin: string, key: string, capability: string, f
   async function remove(paths: readonly string[]) {
     if (paths.length!==2 || !paths.every(path=>managed.test(path))) throw Error('artwork-path');
     const response=await call('/'+deliveryBucket,{
-      method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:paths}),
+      method:'DELETE',headers:{'Content-Type':'application/json',...(await mutationHeaders())},body:JSON.stringify({prefixes:paths}),
     },true);
     await response.body?.cancel();
     if (!response.ok) throw Error('storage-cleanup');

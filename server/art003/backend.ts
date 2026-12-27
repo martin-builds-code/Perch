@@ -1,5 +1,6 @@
 import { storageBridge, storageGateway } from './storage.js';
 import { artworkEnabled, artworkProduction } from './identity.js';
+import { productionStorageToken } from './storageWriter.js';
 
 export const catalogueLimit = 2 * 1024 * 1024;
 const maxAge = 12_000;
@@ -30,14 +31,19 @@ async function body(url: string, init: RequestInit, limit: number) {
 }
 export function invalidateCatalogue() { cache = undefined; }
 
-export async function manageArtwork(operation: string, data: Record<string, unknown> = {}) {
+export class PublisherAccessRevoked extends Error {}
+
+export async function manageArtwork(operation: string, data: Record<string, unknown> = {}, publisherDigest?: string) {
   const capability = storageGateway();
   const url=artworkEndpoint();
-  const {bytes} = await body(url+'/rest/v1/rpc/art003_manage', {
+  const procedure=publisherDigest===undefined?'art003_manage':'art003_publish_control';
+  const {bytes} = await body(url+'/rest/v1/rpc/'+procedure, {
     method:'POST', headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
-    body:JSON.stringify({capability, operation, data}),
+    body:JSON.stringify({capability, operation, data, ...(publisherDigest===undefined?{}:{publisher_digest:publisherDigest})}),
   }, 2*1024*1024);
-  return JSON.parse(bytes.toString('utf8'));
+  const result=JSON.parse(bytes.toString('utf8'));
+  if (publisherDigest!==undefined && result?.error==='publisher-required') throw new PublisherAccessRevoked();
+  return result;
 }
 type CatalogueEntry = {version: number; [key: string]: unknown};
 let cache: {expires:number; value: CatalogueEntry} | undefined;
@@ -56,20 +62,21 @@ export async function readCatalogue(known=0): Promise<CatalogueEntry> {
   return value;
 }
 export function artworkStorage() {
-  return storageBridge(artworkEndpoint(),process.env.AERO_ART003_KEY!,storageGateway());
+  return storageBridge(artworkEndpoint(),process.env.AERO_ART003_KEY!,storageGateway(),fetch,
+    artworkProduction()?productionStorageToken:undefined);
 }
 export async function readArtworkObject(path: string) {
   return artworkStorage().read(path);
 }
-export async function cleanupArtwork() {
-  const objects=await manageArtwork('cleanup') as {digest:string;png:string;webp:string}[];
+export async function cleanupArtwork(manage=manageArtwork) {
+  const objects=await manage('cleanup') as {digest:string;png:string;webp:string}[];
   const storage=artworkStorage();
   let removed=0;
   const batch=objects.slice(0,3);
   for(const entry of batch) {
     try {
       await storage.remove([entry.png,entry.webp]);
-      const result=await manageArtwork('cleanup-complete',{digest:entry.digest});
+      const result=await manage('cleanup-complete',{digest:entry.digest});
       if(result.ok) removed++;
     } catch { /* A retired staging entry remains eligible for cleanup retry. */ }
   }

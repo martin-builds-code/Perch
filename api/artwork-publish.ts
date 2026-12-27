@@ -1,34 +1,46 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { artworkPreview, artworkStorage, cleanupArtwork, invalidateCatalogue, manageArtwork } from '../server/art003/backend.js';
+import { artworkPreview, artworkStorage, cleanupArtwork, invalidateCatalogue, manageArtwork, PublisherAccessRevoked } from '../server/art003/backend.js';
 import { brandCode, json, label, matches, privateResponse, readJson, revision, uuid, visualType } from '../server/art003/request.js';
+import { productionPublicationEnabled } from '../server/art003/identity.js';
 import { publishPair } from '../server/art003/publication.js';
 import { readPlacement, verifyVariants } from '../server/art003/upload.js';
 
 function publisher(req: IncomingMessage) {
   const digest=process.env.AERO_ART003_PUBLISHER_SHA256;
   const expiry=process.env.AERO_ART003_PUBLISHER_UNTIL;
-  if (expiry!==undefined && !(Date.parse(expiry)>Date.now())) return false;
+  if ((productionPublicationEnabled() || expiry!==undefined) && !(Date.parse(expiry??'')>Date.now())) return false;
   const bearer=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization??'')?.[1];
-  return matches(digest,/^[a-f0-9]{64}$/) && bearer &&
-    timingSafeEqual(createHash('sha256').update(bearer).digest(),Buffer.from(digest,'hex'));
+  if (matches(digest,/^[a-f0-9]{64}$/) && bearer &&
+    timingSafeEqual(createHash('sha256').update(bearer).digest(),Buffer.from(digest,'hex'))) return digest;
 }
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   privateResponse(res);
-  if (!artworkPreview() || req.url?.includes('?') || !['GET','POST'].includes(req.method??''))
+  if ((!artworkPreview() && !productionPublicationEnabled()) || req.url?.includes('?') || !['GET','POST'].includes(req.method??''))
     return json(res,404,{error:'not-found'});
-  if (!publisher(req)) return json(res,401,{error:'publisher-required'});
+  const digest=publisher(req);
+  if (!digest) return json(res,401,{error:'publisher-required'});
+  const manage=productionPublicationEnabled()?
+    (operation: string, data?: Record<string,unknown>)=>manageArtwork(operation,data,digest):manageArtwork;
+  function failure(error: unknown) {
+    if (error instanceof PublisherAccessRevoked) return json(res,401,{error:'publisher-required'});
+    return json(res,503,{error:'artwork-unavailable'});
+  }
   if (req.method==='GET') {
-    try { return json(res,200,await manageArtwork('queue')); }
-    catch { return json(res,503,{error:'artwork-unavailable'}); }
+    try { return json(res,200,await manage('queue')); }
+    catch (error) { return failure(error); }
+  }
+  if (productionPublicationEnabled()) {
+    try { await manage('health'); }
+    catch (error) { return failure(error); }
   }
   let data: Record<string,unknown>;
   try { data=await readJson(req,2_820_000); }
   catch { return json(res,400,{error:'invalid-request'}); }
   if (data.action==='cleanup') {
-    try {return json(res,200,await cleanupArtwork());}
-    catch {return json(res,503,{error:'artwork-unavailable'});}
+    try {return json(res,200,await cleanupArtwork(manage));}
+    catch (error) {return failure(error);}
   }
   const {action,claim,run,type,brand,manufacturer,model,provenance}=data;
   if (!matches(claim,uuid)) return json(res,400,{error:'invalid-claim'});
@@ -52,17 +64,17 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         geometry:{...geometry,placement:{regular,compact}}},
         {bytes:Buffer.from(String(data.png),'base64'),checksum:String(data.pngSha256)},
         {bytes:Buffer.from(String(data.webp),'base64'),checksum:String(data.webpSha256)},
-        manageArtwork,artworkStorage().ensure);
+        manage,artworkStorage().ensure);
       if (result.error) return json(res,409,result);
       if (!result.duplicate) invalidateCatalogue();
       return json(res,200,result);
-    } catch { return json(res,503,{error:'artwork-unavailable'}); }
+    } catch (error) { return failure(error); }
   } else if (action!=='start' && action!=='inspect') {
     return json(res,400,{error:'unsupported-operation'});
   }
   try {
-    const result=await manageArtwork(action,data);
+    const result=await manage(action,data);
     if (result.error) return json(res,409,result);
     json(res,200,result);
-  } catch { json(res,503,{error:'artwork-unavailable'}); }
+  } catch (error) { failure(error); }
 }
