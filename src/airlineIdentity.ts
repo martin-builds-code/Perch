@@ -27,20 +27,23 @@ export function resolveAirlineIdentity(a: Aircraft, approvedLivery?: string) {
   const current = a.artworkIdentity?.currentOperatorCode?.trim().toUpperCase();
   const lookup = (code?: string) => code && Object.prototype.hasOwnProperty.call(airlines, code) ? airlines[code] : undefined;
   const observed = lookup(current);
-  const inferred = lookup(prefix);
+  const inferred = prefix==='MAY' ? undefined : lookup(prefix);
+  const regional = type==='AT76' && ['EIN','EUK'].includes(current ?? prefix ?? '');
   const lauda = type === 'A320' && (prefix === 'RYR' || prefix === 'RUK') && (!current || current === 'LDA');
   const eligible = (brand?: string) => {
     switch (brand) {
       case 'RYR': return /^B(?:73[6-9]|3[789]M)$/.test(type);
+      case 'EIN': return false;
       case 'EAI': return type === 'AT76';
       case 'UKP': return type === 'EC35' || type === 'H135';
       case 'NWAA': return (type === 'EC35' || type === 'H135') && approvedLivery === 'NWAA';
       default: return Boolean(brand);
     }
   };
-  const picked = lauda ? airlines.LDA : approvedLivery ? lookup(approvedLivery) ?? observed ?? inferred : observed ?? inferred;
+  const picked = lauda ? airlines.LDA : regional ? airlines.EAI : approvedLivery ? lookup(approvedLivery) ?? observed ?? inferred : observed ?? inferred;
   const scopedInference = !current && ['EAI','UKP','NWAA'].includes(picked?.[1] ?? '') && !eligible(picked?.[1]);
-  const label = current && !observed ? a.operator : scopedInference ? a.operator : picked?.[0] ?? a.operator;
+  const supplied = a.operator?.trim();
+  const label = current ? observed?.[0] ?? supplied : lauda ? picked?.[0] : supplied || (scopedInference ? null : picked?.[0]);
   const conflict = observed && inferred && observed[1] !== inferred[1] && !lauda;
   const brand = approvedLivery ?? picked?.[1];
   return {
