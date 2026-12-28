@@ -34,14 +34,19 @@ alter table art003.reviews enable row level security;
 alter table art003.feedback enable row level security;
 alter table art003.request_corrections enable row level security;
 
--- Seed generation receipts as pending. The owner-approved release explicitly
--- accepted the A350 neutral revision 1 and Virgin revision 2 only.
-insert into art003.reviews(id,revision,status,reviewed_at)
-select a.id,a.revision,case when (a.id,a.revision) in (('a35k-neutral',1),('a35k-vir',2)) then 'accepted'
-  when exists(select 1 from art003.audit d where d.target=a.id||'/r'||a.revision and d.action in ('reject','disable')) then 'rejected'
-  else 'pending' end,
-  case when (a.id,a.revision) in (('a35k-neutral',1),('a35k-vir',2)) then now() end
-from art003.assets a where exists(select 1 from art003.uploads u where (u.asset_id,u.revision)=(a.id,a.revision) and u.state='published');
+-- The approved bundled catalogue and the two explicitly accepted one-off
+-- revisions can serve as fallbacks. Generated receipts without a decision stay pending.
+with candidates as (
+  select a.id,a.revision,
+    (a.id,a.revision) in (('a35k-neutral',1),('a35k-vir',2)) or
+    (a.provenance='ART-001 v1.2 approved / v1.3 placement' and a.asset->>'src' like '/aircraft/%') as approved,
+    exists(select 1 from art003.audit d where d.target=a.id||'/r'||a.revision and d.action in ('reject','disable')) as withdrawn
+  from art003.assets a where
+    (a.provenance='ART-001 v1.2 approved / v1.3 placement' and a.asset->>'src' like '/aircraft/%') or
+    exists(select 1 from art003.uploads u where (u.asset_id,u.revision)=(a.id,a.revision) and u.state='published')
+)
+insert into art003.reviews(id,revision,status)
+select id,revision,case when withdrawn then 'rejected' when approved then 'accepted' else 'pending' end from candidates;
 
 create function art003.review_after_publish() returns trigger language plpgsql set search_path='' as $$
 begin

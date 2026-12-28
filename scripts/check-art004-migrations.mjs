@@ -11,6 +11,8 @@ for(const filename of files){
   if(filename.startsWith('011'))await db.exec(`insert into art003.groups(visual_type,brand,encounters,first_seen,last_seen) values
       ('A320','RYR',8,now(),now()),('B788','TOM',12,now(),now()),('B789','TOM',9,now(),now()),('B78X','EZY',4,now(),now());
     insert into art003.assets values ('fixture-b789',1,'B789','NEUTRAL','Boeing','787-9',true,'Synthetic','{}');`);
+  if(filename.startsWith('012'))await db.exec(`insert into art003.assets values
+    ('fixture-approved',1,'A320','NEUTRAL','Airbus','A320',true,'ART-001 v1.2 approved / v1.3 placement','{"src":"/aircraft/fixture.png"}');`);
   try{await db.exec(await fs.readFile('server/art003/'+filename,'utf8'));}catch(error){console.error(filename,error.message,error.position,error.internalQuery,error.where);process.exit(1);}
 }
 const query=async (sql,args)=>(await db.query(sql,args)).rows;
@@ -41,6 +43,7 @@ const sighting={at:new Date().toISOString(),callsign:'ZZZ421',type:'A319',model:
   identifier:'TEST-AA',operator:'Fixture operator',basis:'callsign'};
 await record({...input,evidence:sighting});
 const owner=await manage('dashboard',{});
+assert.equal((await query(`select status from art003.reviews where id='fixture-approved'`))[0].status,'accepted');
 assert.equal(owner.sightings['A319/SHT'].callsign,'ZZZ421');
 assert.ok(!JSON.stringify(await manage('queue',{})).includes('ZZZ421'));
 const claimId='20000000-0000-0000-0000-000000000001';
