@@ -1,5 +1,6 @@
 import suppliedManifest from './artwork/manifest.json' with { type:'json' };
 import type { Aircraft } from './simulation.js';
+import { resolveAirlineIdentity } from './airlineIdentity.js';
 import { artworkObjectPath } from './artworkPath.js';
 
 export interface ArtworkPlacement {
@@ -110,33 +111,6 @@ export function artworkFor(a: Aircraft, manifest = artworkManifest, catalogue = 
   );
 }
 
-// Representative image brands approved for this catalogue. These aliases
-// do not identify the airframe's actual paint or change its displayed operator.
-const brandAliases: Readonly<Record<string, string>> = {
-  EZY: 'EZY', EJU: 'EZY', EZS: 'EZY',
-  RYR: 'RYR', RUK: 'RYR',
-  BAW: 'SHT', SHT: 'SHT',
-  EXS: 'EXS', LOG: 'LOG',
-  EIN: 'EAI', EUK: 'EAI', EAI: 'EAI',
-};
-
-export function representativeBrand(a: Aircraft): string | null {
-  const callsign = a.callsign?.trim().toUpperCase() ?? '';
-  const prefix = /^([A-Z]{3})[0-9][A-Z0-9]{0,4}$/.exec(callsign)?.[1];
-  const brand = prefix && Object.prototype.hasOwnProperty.call(brandAliases, prefix) ? brandAliases[prefix] : null;
-  if (!brand || (brand === 'EAI' && normalizedType(a.typeCode) !== 'AT76'))
-    return null;
-
-  // Only explicit, current operating/livery evidence can veto a match.
-  // The display operator or registered owner may describe a group or lease.
-  const identity = a.artworkIdentity;
-  const current = identity?.currentOperatorCode?.trim().toUpperCase();
-  if (identity?.incompatibleLivery ||
-      (current && /^[A-Z]{3}$/.test(current) && brandAliases[current] !== brand))
-    return null;
-  return brand;
-}
-
 // FAA JO 7360.1K (2025): deliberately small verified pilot code set.
 const helicopterCodes = new Set(['H47','H46','EC35','EC45','R44','B407']);
 const knownNonHelicopterCodes = new Set(['A320','A337','A3ST','A332','A333','A388','A21N','A321','A20N','A319','E145','AT76','B738','B38M','B744','E190','V22']);
@@ -151,11 +125,9 @@ export function positivelyIdentifiedHelicopter(a: Aircraft): boolean {
   return !!e && e.category === 'helicopter' && e.confidence === 'confirmed' &&
     e.source === 'verified-type-classification' && normalizedType(e.typeCode) === type;
 }
-export function artworkGroup(a: Aircraft, manifest: ArtworkManifest) {
+export function aircraftAirline(a: Aircraft, manifest?: ArtworkManifest) {
   const type = normalizedType(a.typeCode);
-  if (!type || !/^[A-Z][A-Z0-9]{1,3}$/.test(type) || ['ZZZZ', 'UNKN', 'NONE'].includes(type))
-    return null;
-  const family = manifest.aliases?.[type] ?? type;
+  const family = type ? manifest?.aliases?.[type] : undefined;
   const callsign = a.callsign?.trim().toUpperCase() ?? '';
   // EC35 is the EC135/H135 designator. A UKP callsign alone cannot establish
   // this visual; known contrary operating/livery evidence vetoes the hint.
@@ -164,23 +136,31 @@ export function artworkGroup(a: Aircraft, manifest: ArtworkManifest) {
     new RegExp(`^${prefix}[0-9][A-Z0-9]{0,4}$`).test(callsign) &&
     !a.artworkIdentity?.incompatibleLivery && (!current || current === prefix);
   const operatorType = type==='H135' && family==='EC35' ? family : type;
-  const applicable = manifest.operatorAliases?.filter(rule => rule.type_code===operatorType &&
+  const applicable = manifest?.operatorAliases?.filter(rule => rule.type_code===operatorType &&
     (rule.kind==='exact' ? callsign===rule.identifier :
       new RegExp(`^${rule.identifier}[0-9][A-Z0-9]{0,4}$`).test(callsign)));
   const alias = applicable?.find(rule=>rule.kind==='exact') ?? applicable?.[0];
   const acceptedAlias = alias && applicable?.every(rule=>rule.brand===alias.brand) &&
     !a.artworkIdentity?.incompatibleLivery && (!current || current===alias.brand ||
-      current===alias.identifier.replace(/\d.*$/,'') || brandAliases[current]===alias.brand);
-  const npas = manifest.dynamic && !manifest.operatorAliases && type === 'EC35' && compatible('UKP');
-  const virginTrial = manifest.dynamic && type === 'A35K' && compatible('VIR');
-  const brand = type === 'A337' ? 'AIRBUS' : acceptedAlias ? alias.brand : npas ? 'UKP' : virginTrial ? 'VIR' : representativeBrand(a);
+      current===alias.identifier.replace(/\d.*$/,''));
+  const npas = manifest?.dynamic && !manifest.operatorAliases && type === 'EC35' && compatible('UKP');
+  const source = alias && !acceptedAlias ? {...a,artworkIdentity:{...a.artworkIdentity,incompatibleLivery:true}} : a;
+  return resolveAirlineIdentity(source, acceptedAlias ? alias.brand : npas ? 'UKP' : undefined);
+}
+
+export function artworkGroup(a: Aircraft, manifest: ArtworkManifest) {
+  const type = normalizedType(a.typeCode);
+  if (!type || !/^[A-Z][A-Z0-9]{1,3}$/.test(type) || ['ZZZZ', 'UNKN', 'NONE'].includes(type)) return null;
+  const family = manifest.aliases?.[type] ?? type;
+  const brand = type === 'A337' ? 'AIRBUS' : aircraftAirline(a, manifest).livery;
   return { type, family, brand };
 }
 
 export function resolveCatalogueArtwork(a: Aircraft, manifest = artworkManifest) {
   const approved = manifest.aircraft.filter(asset => approvedAsset(asset, true));
   const group = artworkGroup(a, manifest);
-  const levels = group ? [...new Set([group.type, group.family])] : [];
+  const peers = group ? Object.keys(manifest.aliases ?? {}).sort().filter(code=>manifest.aliases?.[code]===group.family) : [];
+  const levels = group ? [...new Set([group.type, group.family, ...peers])] : [];
   const unique = (items: ArtworkAsset[]) => items.length === 1 ? items[0] : undefined;
   const at = (type: string, brand: string | null) => unique(approved.filter(asset =>
     asset.typeCodes?.includes(type) && (brand === null
