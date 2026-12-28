@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { aircraftAirline, resolveCatalogueArtwork } from '../src/artwork';
 import { catalogueManifest } from '../src/catalogueManifest';
 import { missingArtwork } from '../server/art003/demand';
-import { fleet } from '../src/simulation';
+import { fleet, scenes } from '../src/simulation';
 import { Display } from '../src/App';
 import type { LiveAircraft, Snapshot } from '../src/liveTypes';
 
@@ -47,7 +47,7 @@ test('a family image and named operator remain independent on the rendered displ
   assert.equal(art.group?.family,'B789');
   assert.equal(art.neutral?.id,'b789-neutral');
   assert.equal(resolveCatalogueArtwork({...variant,typeCode:'B77L'},manifest).group?.family,'B77L');
-  const html=renderToStaticMarkup(<Display scene={{primary:variant,secondary:[]}} catalogue manifest={manifest}/>);
+  const html=renderToStaticMarkup(<Display scene={{...scenes[0],primary:variant,secondary:[]}} catalogue manifest={manifest}/>);
   assert.match(html,/Boeing 787-8/);
   assert.match(html,/>TUI</);
 });
