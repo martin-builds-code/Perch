@@ -1,0 +1,35 @@
+{
+  "legacy": {
+    "BOX": ["AeroLogic", "BOX"],
+    "TOM": ["TUI", "TOM", "TUI Airways"],
+    "SHT": ["British Airways", "SHT", "British Airways Shuttle"],
+    "BAW": ["British Airways", "SHT"],
+    "EZY": ["easyJet", "EZY", "easyJet UK"],
+    "EJU": ["easyJet", "EZY", "easyJet Europe"],
+    "EZS": ["easyJet", "EZY", "easyJet Switzerland"],
+    "RYR": ["Ryanair", "RYR"],
+    "RUK": ["Ryanair", "RYR", "Ryanair UK"],
+    "MAY": ["Ryanair", "RYR", "Malta Air"],
+    "LDA": ["Lauda Europe", "LDA"],
+    "EXS": ["Jet2", "EXS"],
+    "LOG": ["Loganair", "LOG"],
+    "EIN": ["Aer Lingus", "EIN"],
+    "EUK": ["Aer Lingus", "EIN", "Aer Lingus UK"],
+    "EAI": ["Aer Lingus Regional", "EAI", "Emerald Airlines"],
+    "EAG": ["Aer Lingus Regional", "EAI", "Emerald Airlines UK"],
+    "UKP": ["NPAS", "UKP", "National Police Air Service"],
+    "NWAA": ["North West Air Ambulance", "NWAA"],
+    "VIR": ["Virgin Atlantic", "VIR"]
+  },
+  "preferredLabels": {
+    "AAL": "American Airlines",
+    "DAL": "Delta Air Lines",
+    "DLH": "Lufthansa",
+    "FDX": "FedEx Express",
+    "KLM": "KLM Royal Dutch Airlines",
+    "QTR": "Qatar Airways",
+    "THY": "Turkish Airlines",
+    "UAL": "United Airlines",
+    "UPS": "UPS Airlines"
+  }
+}

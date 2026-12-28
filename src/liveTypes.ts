@@ -1,3 +1,5 @@
+import type { AirlineEvidence, ArtworkIdentityEvidence } from './airlineEvidence.js';
+
 // Provider-independent contract. Positions and raw descriptions stay on the server.
 export interface LiveAircraft {
   id: string;
@@ -5,6 +7,8 @@ export interface LiveAircraft {
   registration: string | null;
   description: string | null;
   typeCode: string | null;
+  airlineEvidence?: AirlineEvidence;
+  artworkIdentity?: ArtworkIdentityEvidence;
   distanceKm: number | null;
   bearingDegrees?: number | null;
   heightAboveObserverKm?: number | null;

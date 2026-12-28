@@ -93,4 +93,33 @@ await query(`insert into art003.storage_gateway values (sha256(convert_to($1,'UT
 await query(`insert into art003.production_publisher_access(digest,expires_at) values(decode($1,'hex'),now()+interval '1 hour')`,[publisher]);
 assert.equal((await query(`select public.art003_publish_control($1,$2,'approve','{}') as result`,[cap,publisher]))[0].result.error,'unsupported-operation');
 console.log('Package 2 activation, immutable replay, review approval, fallback and replacement, identity correction, evidence expiry and publisher scope passed');
+// ART-005 introduces arbitrary assigned codes through the existing worker contract.
+const publisherRequest=async(operation,data={})=>(await query(
+  `select public.art003_publish_control($1,$2,$3,$4::jsonb) as result`,
+  [cap,publisher,operation,JSON.stringify(data)],
+))[0].result;
+await record({t:'B789',b:'KLM',h:'010005'});
+const klm=(await publisherRequest('queue')).find(g=>g.visual_type==='B789' && g.brand==='KLM');
+assert.deepEqual(klm.missing,['KLM']);
+assert.equal(JSON.parse(await fs.readFile('server/data/airline-designators.json','utf8'))[klm.brand],'Klm Royal Dutch Airlines');
+const newClaim='20000000-0000-4000-8000-000000000019';
+assert.deepEqual((await publisherRequest('claim',{claim:newClaim,run:'10000000-0000-4000-8000-000000000019',
+  type:'B789',brand:klm.brand})).requested,['KLM']);
+const current=await publisherRequest('inspect',{claim:newClaim});
+assert.deepEqual(current.remaining,['KLM']);
+assert.equal(current.next_revisions.KLM,1);
+assert.ok((await publisherRequest('start',{claim:newClaim})).started_at);
+const klmDigest='9'.repeat(64);
+const pair='r1/B789/KLM/'+klmDigest.slice(0,48);
+const delivery={claim:newClaim,type:'B789',brand:'KLM',revision:1,digest:klmDigest,
+  manufacturer:'Boeing',model:'787-9',provenance:'Synthetic KLM Royal Dutch Airlines fixture',
+  asset:{src:pair+'.png',webp:pair+'.webp',pngSha256:'1'.repeat(64),webpSha256:'2'.repeat(64)}};
+assert.ok((await publisherRequest('stage',delivery)).staged);
+await query("insert into storage.objects values ('aero-art003-delivery',$1),('aero-art003-delivery',$2)",
+  [delivery.asset.src,delivery.asset.webp]);
+const active=await publisherRequest('activate',delivery);
+assert.equal(active.id,'b789-klm');
+assert.ok((await publisherRequest('activate',delivery)).duplicate);
+assert.equal((await publisherRequest('inspect',{claim:newClaim})).published[0].brand,'KLM');
+console.log('ART-005 new brand passes local demand, publisher naming, claim, inspect, staging, activation and replay');
 await db.close();

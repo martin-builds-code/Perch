@@ -1,3 +1,4 @@
+import { liveAirlineEvidence } from './airlineEvidence';
 import { OBSERVATION_POLICY } from './observation';
 import type { ObservationEstimate } from './observation';
 import type { Snapshot, LiveAircraft } from './liveTypes';
@@ -31,7 +32,7 @@ function presentation(
   return {
     id: a.id,
     observation: sky,
-    typeCode: a.typeCode,
+    ...liveAirlineEvidence(a),
     manufacturer: match ? match[1] : a.description ? null : 'Unidentified',
     model: match
       ? match[2]
@@ -42,8 +43,6 @@ function presentation(
     distanceKm: a.distanceKm,
     origin: null,
     destination: null,
-    callsign: a.callsign,
-    registration: a.registration,
     direction:
       a.trackDegrees === null
         ? null

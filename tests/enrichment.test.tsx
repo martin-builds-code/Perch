@@ -400,7 +400,7 @@ test('native identity/flight/registration remain authoritative, optional fields 
       enrichmentCredit
     />,
   );
-  for (const value of ['A320neo', 'easyJet', 'https://hexdb.io/'])
+  for (const value of ['A320neo', 'Aer Lingus', 'https://hexdb.io/'])
     assert.ok(html.includes(value));
   assert.doesNotMatch(
     html,

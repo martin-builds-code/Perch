@@ -115,8 +115,10 @@ export function supplementAircraft(
   if (identity) {
     if (!a.registration && identity.registration)
       next.registration = identity.registration;
-    if (!a.operator && identity.operator)
+    if (!a.operator && identity.operator) {
       next.operator = identity.operator;
+      next.operatorSource = 'hexdb-association';
+    }
     if (
       (a.model === null ||
         a.model === 'Aircraft' ||
