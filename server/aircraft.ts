@@ -1,3 +1,4 @@
+import { airlineEvidenceFor } from './airlineReference.js';
 import type { LiveAircraft } from '../src/liveTypes.js';
 export interface Position {
   latitude: number;
@@ -157,6 +158,8 @@ export function publicAircraft(a: ObservedAircraft): LiveAircraft {
     registration: a.registration,
     description: a.description,
     typeCode: a.typeCode,
+    airlineEvidence: airlineEvidenceFor(a),
+    artworkIdentity: a.artworkIdentity,
     distanceKm: a.distanceKm,
     bearingDegrees: a.bearingDegrees,
     heightAboveObserverKm: a.heightAboveObserverKm,

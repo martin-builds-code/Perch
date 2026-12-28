@@ -1,3 +1,4 @@
+import { callsignDesignator, flightCallsign } from './airlineEvidence.js';
 import suppliedManifest from './artwork/manifest.json' with { type:'json' };
 import type { Aircraft } from './simulation.js';
 import { resolveAirlineIdentity } from './airlineIdentity.js';
@@ -128,17 +129,18 @@ export function positivelyIdentifiedHelicopter(a: Aircraft): boolean {
 export function aircraftAirline(a: Aircraft, manifest?: ArtworkManifest) {
   const type = normalizedType(a.typeCode);
   const family = type ? manifest?.aliases?.[type] : undefined;
-  const callsign = a.callsign?.trim().toUpperCase() ?? '';
+  const callsign = flightCallsign(a);
+  const designator = callsignDesignator(a);
   // EC35 is the EC135/H135 designator. A UKP callsign alone cannot establish
   // this visual; known contrary operating/livery evidence vetoes the hint.
   const current = a.artworkIdentity?.currentOperatorCode?.trim().toUpperCase();
   const compatible = (prefix: string) =>
-    new RegExp(`^${prefix}[0-9][A-Z0-9]{0,4}$`).test(callsign) &&
+    designator===prefix &&
     !a.artworkIdentity?.incompatibleLivery && (!current || current === prefix);
   const operatorType = type==='H135' && family==='EC35' ? family : type;
   const applicable = manifest?.operatorAliases?.filter(rule => rule.type_code===operatorType &&
     (rule.kind==='exact' ? callsign===rule.identifier :
-      new RegExp(`^${rule.identifier}[0-9][A-Z0-9]{0,4}$`).test(callsign)));
+      designator===rule.identifier));
   const alias = applicable?.find(rule=>rule.kind==='exact') ?? applicable?.[0];
   const acceptedAlias = alias && applicable?.every(rule=>rule.brand===alias.brand) &&
     !a.artworkIdentity?.incompatibleLivery && (!current || current===alias.brand ||

@@ -31,7 +31,7 @@ test('approved designators identify the airline without installed branded artwor
 
 test('conflicts veto livery inference and a registration is not a flight callsign',()=>{
   const aircraft={...base,callsign:'RYR958',typeCode:'A320',artworkIdentity:{currentOperatorCode:'EZY'}};
-  assert.equal(aircraftAirline(aircraft).actualOperator,'easyJet');
+  assert.equal(aircraftAirline(aircraft).actualOperator,'easyJet UK');
   assert.equal(aircraftAirline(aircraft).label,'easyJet');
   assert.equal(aircraftAirline(aircraft).livery,null);
   assert.equal(aircraftAirline({...base,callsign:'BOX391',registration:'BOX391'}).label,null);

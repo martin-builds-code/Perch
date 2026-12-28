@@ -1,3 +1,4 @@
+import type { AirlineEvidence, ArtworkIdentityEvidence } from './airlineEvidence.js';
 import type {ObservationEstimate} from './observation.js';
 export interface Aircraft {
   id:string; manufacturer:string|null; model:string|null; operator:string|null; typeCode?:string|null;
@@ -5,8 +6,10 @@ export interface Aircraft {
   destination:{code:string;name:string;iata?:string|null;icao?:string|null}|null; callsign:string|null; registration:string|null;
   direction:string|null;
   routeHistorical?:boolean;
+  operatorSource?: 'hexdb-association';
   // Optional direct current-flight evidence. Display labels and ownership are separate.
-  artworkIdentity?: {currentOperatorCode?: string; incompatibleLivery?: boolean};
+  artworkIdentity?: ArtworkIdentityEvidence;
+  airlineEvidence?: AirlineEvidence;
   categoryEvidence?: {category: string; confidence: string; source: string; typeCode: string | null};
   observation?:ObservationEstimate;
 }

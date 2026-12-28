@@ -1,3 +1,4 @@
+import { liveAirlineEvidence } from '../../src/airlineEvidence.js';
 import type { ArtworkManifest } from '../../src/artwork.js';
 import { aircraftAirline, resolveCatalogueArtwork } from '../../src/artwork.js';
 import type { Snapshot } from '../../src/liveTypes.js';
@@ -19,9 +20,9 @@ export function missingArtwork(snapshot: Snapshot, manifest: ArtworkManifest, no
         !a.validity.timestamp || a.positionTimeMs === null ||
         a.positionTimeMs > now || now-a.positionTimeMs >= 120_000) continue;
     const aircraft = {
-      id: h, typeCode: a.typeCode, callsign: a.callsign,
+      id: h, ...liveAirlineEvidence(a),
       manufacturer: null, model: null, operator: null, altitudeFt: null,
-      distanceKm: null, origin: null, destination: null, registration: a.registration, direction: null,
+      distanceKm: null, origin: null, destination: null, direction: null,
     } satisfies Aircraft;
     const { group, branded, neutral } = resolveCatalogueArtwork(aircraft, manifest);
     if (!group || branded || (!group.brand && neutral)) continue;
