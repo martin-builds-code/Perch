@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import './artworkManagement.css';
 import type { ArtworkOperatorAlias } from './artwork';
 
+type Sighting = {at: string; callsign: string | null; type: string; model: string | null;
+  identifier: string | null; operator: string | null; basis: string | null};
 type Entry = {
   id: string; revision: number; type_code: string; brand: string;
   manufacturer: string; model: string; provenance: string; active: boolean;
   asset: {src: string; webp?: string};
+  sighting?: Sighting | null;
 };
 type Group = {
   visual_type: string; brand: string; encounters: number; missing: string[];
@@ -13,6 +16,8 @@ type Group = {
 };
 type Catalogue = {
   assets: Entry[];
+  reviews?: Entry[];
+  sightings?: Record<string,Sighting>;
   assetCount: number;
   operatorAliases: ArtworkOperatorAlias[];
   aliases: {type_code: string; visual_type: string; reason: string}[];
@@ -30,14 +35,35 @@ const errors: Record<string,string> = {
   'revision-conflict': 'The active revision changed. Refresh and select the current revision.',
   'incompatible-alias': 'Choose an active visual family. Aliases cannot chain, hide an exact catalogue entry, or move an existing queue group.',
   'unsupported-replacement': 'This fallback image has no aircraft-type request group.',
+  'invalid-correction': 'Choose a different compatible aircraft or artwork brand code.',
+  'invalid-feedback': 'Choose a reason and keep notes under 160 characters.',
   'group-missing': 'The request group no longer exists.',
   'operator-alias-conflict': 'An overlapping identifier is assigned a different brand for this aircraft type.',
   'artwork-unavailable': 'The isolated artwork database is unavailable. Try again when it is online.',
 };
 
+const reviewActions=['approve','review-reject','correct-identity'];
+const reasons={spelling:'Spelling', 'wrong-livery':'Wrong livery', 'wrong-aircraft':'Wrong aircraft',
+  quality:'Image quality', other:'Other'};
+const identityBasis: Record<string,string> = {'current-operator':'Current operator evidence',
+  'type-scoped-callsign':'Callsign and aircraft type','owner-approved-identifier':'Owner-approved identifier',
+  callsign:'Callsign inference','enriched-association':'Enriched association'};
+
+function SightingDetails({ sighting }: { sighting?: Sighting | null }) {
+  if (!sighting) return <p>No representative sighting available.</p>;
+  const time=new Date(sighting.at).toISOString().replace('T',' ').replace(/\.\d+Z$/,' UTC');
+  return <dl className="artwork-sighting">
+    <div><dt>Sighted</dt><dd>{time}</dd></div>
+    <div><dt>Callsign</dt><dd>{sighting.callsign||'Unavailable'}</dd></div>
+    <div><dt>Aircraft</dt><dd>{[sighting.type,sighting.model].filter(Boolean).join(' · ')}</dd></div>
+    <div><dt>Registration or hex</dt><dd>{sighting.identifier||'Unavailable'}</dd></div>
+    <div><dt>Operator</dt><dd>{sighting.operator||'Unresolved'}{sighting.basis&&' · '+(identityBasis[sighting.basis]??'')}</dd></div>
+  </dl>;
+}
+
 export default function ArtworkManagement() {
   const [catalogue,setCatalogue]=useState<Catalogue>();
-  const [tab,setTab]=useState<'catalogue'|'queue'|'history'>('catalogue');
+  const [tab,setTab]=useState<'review'|'catalogue'|'queue'|'history'>('review');
   const [filter,setFilter]=useState('');
   const [page,setPage]=useState(0);
   const [selected,setSelected]=useState('');
@@ -45,6 +71,8 @@ export default function ArtworkManagement() {
   const [busy,setBusy]=useState(false);
   const [change,setChange]=useState<Change>();
   const [reason,setReason]=useState('');
+  const confirmation=useRef<HTMLHeadingElement>(null);
+  useEffect(()=>{if (change) confirmation.current?.focus();},[change]);
   const read=useCallback(async (signal?: AbortSignal) => {
     const response=await fetch(endpoint+'?page='+page,{cache:'no-store',signal});
     if (response.status===401) window.dispatchEvent(new Event('aero-auth-required'));
@@ -69,12 +97,19 @@ export default function ArtworkManagement() {
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!change || !reason.trim() || busy) return;
+    if (!change || busy) return;
+    const form=new FormData(e.currentTarget as HTMLFormElement);
+    const review=reviewActions.includes(change.action);
+    if (!review && !reason.trim()) return;
+    const category=form.get('category');
+    const correction=change.action==='correct-identity' ? {
+      nextType:String(form.get('nextType')).trim().toUpperCase(),nextBrand:String(form.get('nextBrand')).trim().toUpperCase(),
+    } : {};
     setBusy(true);
     setNotice('');
     try {
       const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({...change,reason:reason.trim()})});
+        body:JSON.stringify({...change,...correction,...(category ? {category} : {}),reason:reason.trim()})});
       if (response.status===401) window.dispatchEvent(new Event('aero-auth-required'));
       const result=await response.json();
       if (!response.ok) throw Error(errors[result.error]??'The change could not be saved.');
@@ -95,6 +130,7 @@ export default function ArtworkManagement() {
       <button type="button" disabled={busy} onClick={()=>void refresh()}>Refresh</button>
     </header>
     <nav aria-label="Artwork management sections">
+      <button aria-pressed={tab==='review'} onClick={()=>setTab('review')}>Awaiting review</button>
       <button aria-pressed={tab==='catalogue'} onClick={()=>setTab('catalogue')}>Catalogue</button>
       <button aria-pressed={tab==='queue'} onClick={()=>setTab('queue')}>Requests {catalogue?.queue.length??''}</button>
       <button aria-pressed={tab==='history'} onClick={()=>setTab('history')}>History</button>
@@ -102,7 +138,7 @@ export default function ArtworkManagement() {
     {notice&&<p role="status">{notice}</p>}
     {!catalogue&&!notice&&<p>Loading artwork…</p>}
     {change&&<form className="artwork-panel" onSubmit={submit}>
-      <h2>{change.action==='replace'?'Request replacement':change.action==='priority'?
+      <h2 ref={confirmation} tabIndex={-1}>{change.action==='approve'?'Approve this revision':change.action==='review-reject'?'Reject this illustration':change.action==='correct-identity'?'Correct request identity':change.action==='replace'?'Request replacement':change.action==='priority'?
         change.enabled?'Raise request priority':'Restore frequency order':change.action==='operator-alias'?'Review operator artwork alias':String(change.action).replace(/^./,c=>c.toUpperCase())}</h2>
       <p>{String(change.id??[change.type,change.identifier,change.brand??change.family].filter(Boolean).join(' / '))}</p>
       {change.action==='replace'&&<p>The current revision stays visible until a replacement is published.</p>}
@@ -110,13 +146,38 @@ export default function ArtworkManagement() {
         <p>The selected revision will leave the display. Its files and decision will remain in history.</p>}
       {change.action==='alias'&&typeof change.family==='string'&&
         <label><input type="checkbox" required/> I confirm that these airframes are visually compatible.</label>}
-      <label>Reason<input value={reason} maxLength={240} required onChange={e=>setReason(e.target.value)}/></label>
+      {change.action==='review-reject'&&<p>This revision will leave the display. A suitable prior accepted revision can return while the replacement is queued.</p>}
+      {change.action==='correct-identity'&&<>
+        <p>Correct this request only. Its original identity and decision remain in history.</p>
+        <label>Correct aircraft type<input name="nextType" defaultValue={String(change.type??'')} pattern="[A-Za-z][A-Za-z0-9]{1,3}" maxLength={4} required/></label>
+        <label>Correct artwork brand<input name="nextBrand" defaultValue={String(change.brand??'')} pattern="[A-Za-z]{3}|[Nn][Ww][Aa][Aa]|[Nn][Ee][Uu][Tt][Rr][Aa][Ll]|[Aa][Ii][Rr][Bb][Uu][Ss]" maxLength={7} required/></label>
+      </>}
+      {reviewActions.includes(change.action) ? change.action!=='approve'&&<>
+        <label htmlFor="artwork-review-category">Reason</label><select id="artwork-review-category" name="category"><option value="">Optional</option>{Object.entries(reasons).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+        <label>Artwork feedback (optional)<input value={reason} maxLength={160} onChange={e=>setReason(e.target.value)}/></label>
+        <p>Include only details relevant to the replacement artwork.</p>
+      </> : <label>Reason<input value={reason} maxLength={240} required onChange={e=>setReason(e.target.value)}/></label>}
       <div className="artwork-actions">
         <button disabled={busy} type="submit">Confirm change</button>
         <button disabled={busy} type="button" onClick={()=>setChange(undefined)}>Cancel</button>
       </div>
     </form>}
-    {catalogue&&tab==='catalogue'&&<>
+    {catalogue&&tab==='review'&&<section aria-label="Awaiting review">
+      {!catalogue.reviews?.length&&<p>No illustrations awaiting review.</p>}
+      <div className="artwork-review-list">{catalogue.reviews?.map(a=><article className="artwork-panel artwork-review" key={entryKey(a)}>
+        <picture>{a.asset.webp&&<source srcSet={pathOf(a.asset.webp)} type="image/webp"/>}
+          <img loading="lazy" src={pathOf(a.asset.src)} alt={a.manufacturer+' '+a.model+' '+a.brand}/></picture>
+        <div><h2>{a.manufacturer} {a.model}</h2><p>{a.type_code} · {a.brand} · Revision {a.revision} · {a.active?'Active':'Retired'}</p>
+          <SightingDetails sighting={a.sighting}/>
+          <div className="artwork-actions">
+            <button onClick={()=>confirm({action:'approve',id:a.id,revision:a.revision})}>Approve</button>
+            <button onClick={()=>confirm({action:'review-reject',id:a.id,revision:a.revision})}>Reject illustration</button>
+            <button onClick={()=>confirm({action:'correct-identity',id:a.id,revision:a.revision,type:a.type_code,brand:a.brand})}>Correct identity</button>
+          </div>
+        </div>
+      </article>)}</div>
+    </section>}
+    {catalogue&&tab==='catalogue' &&<>
       <div className="artwork-columns">
         <section className="artwork-panel">
           <h2>Catalogue</h2>
@@ -204,6 +265,8 @@ export default function ArtworkManagement() {
         <p>{g.override_reason?'Priority override · '+g.override_reason:'Frequency order'}
           {g.leased?' · Claimed':''}
           {g.retry_after&&Date.parse(g.retry_after)>Date.now()?' · Retry after '+dateTime(g.retry_after):''}</p>
+        <SightingDetails sighting={catalogue.sightings?.[g.visual_type+'/'+g.brand]}/>
+        <button onClick={()=>confirm({action:'correct-identity',type:g.visual_type,brand:g.brand})}>Correct identity</button>{' '}
         <button onClick={()=>confirm({action:'priority',type:g.visual_type,brand:g.brand,enabled:!g.override_reason})}>
           {g.override_reason?'Restore frequency order':'Raise priority'}
         </button>

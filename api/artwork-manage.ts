@@ -21,8 +21,19 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   try { data=await readJson(req,4096); }
   catch { return json(res,400,{error:'invalid-request'}); }
   const {action,reason,id,type,brand,family,enabled}=data;
-  if (!label(reason,240)) return json(res,400,{error:'reason-required'});
-  if (action==='disable' || action==='reject' || action==='replace') {
+  const review = action==='approve' || action==='review-reject' || action==='correct-identity';
+  if (!review && !label(reason,240)) return json(res,400,{error:'reason-required'});
+  if (review) {
+    const {category,nextType,nextBrand}=data;
+    if (reason!==undefined && reason!=='' && !label(reason,160) ||
+        category!==undefined && !matches(category,/^(spelling|wrong-livery|wrong-aircraft|quality|other)$/))
+      return json(res,400,{error:'invalid-feedback'});
+    if (id!==undefined || action!=='correct-identity') {
+      if (!matches(id,assetId) || !revision(data.revision)) return json(res,400,{error:'invalid-revision'});
+    } else if (!matches(type,visualType) || !matches(brand,brandCode)) return json(res,400,{error:'invalid-group'});
+    if (action==='correct-identity' && (!matches(nextType,visualType) || !matches(nextBrand,brandCode)))
+      return json(res,400,{error:'invalid-correction'});
+  } else if (action==='disable' || action==='reject' || action==='replace') {
     if (!matches(id,assetId)||!revision(data.revision)) return json(res,400,{error:'invalid-revision'});
   } else if (action==='priority') {
     if (!matches(type,visualType)||!matches(brand,brandCode)||typeof enabled!=='boolean')
