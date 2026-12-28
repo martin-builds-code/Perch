@@ -317,7 +317,7 @@ for (const single of [false, true])
       const primary = {
         ...a380,
         operator,
-        callsign: 'EZY49YH',
+        callsign: 'ZZZ49YH',
         direction: 'North-west',
       };
       const html = renderToStaticMarkup(
@@ -352,7 +352,7 @@ for (const single of [false, true])
       );
       assert.equal(
         details.querySelector('.detail-callsign dd')?.textContent,
-        'EZY49YH',
+        'ZZZ49YH',
       );
       assert.doesNotMatch(html, /cloud-layer|cloud_strip/);
     });

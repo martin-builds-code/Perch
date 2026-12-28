@@ -6,6 +6,7 @@ import {
   aircraftName,
   artworkFor,
   artworkManifest,
+  aircraftAirline,
   prominentRoute,
   secondaryName,
 } from './artwork';
@@ -93,8 +94,8 @@ function Route({
     </div>
   ) : null;
 }
-function Details({ aircraft, upperCallsign }: { aircraft: Aircraft; upperCallsign: boolean }) {
-  const operator = aircraft.operator?.trim() || null;
+function Details({ aircraft, upperCallsign, manifest }: { aircraft: Aircraft; upperCallsign: boolean; manifest: ArtworkManifest }) {
+  const operator = aircraftAirline(aircraft, manifest).label;
   const entries = [
     ['operator', 'Operator', operator],
     ['direction', 'Direction', aircraft.direction],
@@ -257,7 +258,7 @@ function Primary({
             </dl>
           )}
           <AircraftArtwork asset={asset} />
-          <Details aircraft={aircraft} upperCallsign={fitted} />
+          <Details aircraft={aircraft} upperCallsign={fitted} manifest={manifest} />
         </div>
         <Measurements aircraft={aircraft} />
       </article>

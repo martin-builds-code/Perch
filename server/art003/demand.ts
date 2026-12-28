@@ -17,7 +17,7 @@ export function missingArtwork(snapshot: Snapshot, manifest: ArtworkManifest, no
     const { group, branded, neutral } = resolveCatalogueArtwork({
       id: h, typeCode: a.typeCode, callsign: a.callsign,
       manufacturer: null, model: null, operator: null, altitudeFt: null,
-      distanceKm: null, origin: null, destination: null, registration: null, direction: null,
+      distanceKm: null, origin: null, destination: null, registration: a.registration, direction: null,
     } satisfies Aircraft, manifest);
     if (!group || branded || (!group.brand && neutral)) continue;
     const t = group.family, b = group.brand ?? 'NEUTRAL';
