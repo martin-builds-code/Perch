@@ -19,7 +19,7 @@ async function capture(snapshot: Snapshot) {
     }
     if (!lastCatalogue || lastCatalogue.version!==data.version) return;
     const batch=missingArtwork(snapshot,lastCatalogue.manifest,Date.now());
-    for(let i=0;i<batch.length;i+=256) await recordDemand(batch.slice(i,i+256));
+    for(let i=0;i<batch.length;i+=64) await recordDemand(batch.slice(i,i+64));
   } catch {
     // An artwork outage never touches positional responses or provider budgets.
     nextAttempt=Date.now()+60_000;

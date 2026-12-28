@@ -1,3 +1,4 @@
+import type { DemandObservation } from './demand.js';
 import { storageBridge, storageGateway } from './storage.js';
 import { artworkEnabled, artworkProduction } from './identity.js';
 import { productionStorageToken } from './storageWriter.js';
@@ -83,7 +84,7 @@ export async function cleanupArtwork(manage=manageArtwork) {
   return {eligible:objects.length,attempted:batch.length,removed};
 }
 
-export async function recordDemand(batch: readonly {t: string; b: string; h: string}[]) {
+export async function recordDemand(batch: readonly DemandObservation[]) {
   const capability=process.env.AERO_ART003_CAPTURE_KEY;
   if (!artworkProduction() || !capability || !/^[a-f0-9]{64}$/.test(capability) || !batch.length) return;
   await body(artworkEndpoint()+'/rest/v1/rpc/art003_record',{

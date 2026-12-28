@@ -61,7 +61,10 @@ test('all fresh compatible sightings produce one group per identity, including n
     {...observation,id:'aa0002',callsign:'RYR958',typeCode:'A320'},
     {...observation,id:'aa0003',callsign:'XXX11',typeCode:'B77L'}],
     fetchedAtMs:now,providerTimeMs:now,pollIntervalMs:15000,rejectedRecords:0,anomalies:[]};
-  assert.deepEqual(missingArtwork(snapshot,manifest,now),[
+  const rows = missingArtwork(snapshot,manifest,now);
+  assert.deepEqual(rows.map(({t,b,h})=>({t,b,h})),[
     {t:'B789',b:'TOM',h:'aa0001'},{t:'A320',b:'LDA',h:'aa0002'},{t:'B77L',b:'NEUTRAL',h:'aa0003'},
   ]);
+  assert.deepEqual(rows[1].evidence,{at:new Date(now).toISOString(),callsign:'RYR958',type:'A320',
+    model:null,identifier:'aa0002',operator:'Lauda Europe',basis:'type-scoped-callsign'});
 });

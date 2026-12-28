@@ -46,7 +46,7 @@ test('all fresh detected records produce bounded independent demand identity',()
     {...a,id:'eeeeee',typeCode:'A319',callsign:'BAW869'},
     {...a,id:'ffffff',typeCode:'PA28',positionTimeMs:now-120000},
   ]} as Snapshot;
-  assert.deepEqual(missingArtwork(snapshot,manifest,now),[
+  assert.deepEqual(missingArtwork(snapshot,manifest,now).map(({t,b,h})=>({t,b,h})),[
     {t:'A35K',b:'VIR',h:'aaaaaa'}, {t:'A35K',b:'VIR',h:'bbbbbb'}, {t:'PA28',b:'NEUTRAL',h:'cccccc'},
   ]);
 });
