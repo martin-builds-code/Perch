@@ -14,7 +14,7 @@ jobs:
           persist-credentials: false
       - run: npm ci
       - run: npm run lint && npm run build
-      - run: node --import tsx --test tests/lowest-overhead.test.tsx tests/art005-coverage.test.tsx
+      - run: node --import tsx --test tests/lowest-overhead.test.tsx tests/lowest-reset-ui.test.tsx tests/art005-coverage.test.tsx
       - run: |
           npm install --prefix "$RUNNER_TEMP/rem-tools" --no-audit --no-fund @electric-sql/pglite
           ART004_PGLITE="$RUNNER_TEMP/rem-tools/node_modules/@electric-sql/pglite/dist/index.js" node scripts/check-aero-rem-migration.mjs
