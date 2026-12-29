@@ -8,7 +8,7 @@ const a = '10000000-0000-4000-8000-000000000001';
 const b = '10000000-0000-4000-8000-000000000002';
 const reader = 'a'.repeat(64), writer = 'b'.repeat(64), reset = 'c'.repeat(64);
 try {
-  await db.exec(`create role anon; create role authenticated; create schema art003; create schema storage; create schema auth;
+  await db.exec(`create role anon; create role authenticated; create schema storage; create schema auth;
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit integer,allowed_mime_types text[]);
     create table storage.objects(bucket_id text,name text,primary key(bucket_id,name));
     create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql as 'select null::uuid';`);
