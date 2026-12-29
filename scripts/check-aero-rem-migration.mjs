@@ -48,7 +48,7 @@ try {
   assert.equal((await read(a)).lowest.height_ft,130);
   assert.equal((await sql('select count(*)::int as n from aero_stats.lowest_records'))[0].n,2);
 
-  await sql("insert into art003.gateway values (sha256(convert_to($1,'UTF8')))",[reader]);
+  await sql("insert into art003.gateway(digest) values (sha256(convert_to($1,'UTF8')))",[reader]);
   await db.exec(`insert into art003.groups(visual_type,brand,encounters,first_seen,last_seen)
     select 'B789','X'||chr(65+n/26)||chr(65+n%26),n+1,now(),now() from generate_series(0,54)n`);
   const page=async (fulfilled,index)=>(await sql('select public.art003_owner_requests($1,$2,$3) as d',[reader,fulfilled,index]))[0].d;
