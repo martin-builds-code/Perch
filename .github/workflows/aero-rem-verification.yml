@@ -1,21 +1,80 @@
-name: AERO-REM-001 isolated verification
+name: Aero Pane release smoke checks
 on:
   push:
     branches: [aero-rem-001-verification]
 permissions:
   contents: read
 jobs:
-  focused:
+  production-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
+    env:
+      IMMUTABLE: 'perch-aero-pane-m3fl8j2h7-mml3.vercel.app'
+      CHECK_PIN_UI: 'true'
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - run: npm ci
-      - run: npm run lint && npm run build
-      - run: node --import tsx --test tests/lowest-overhead.test.tsx tests/lowest-reset-ui.test.tsx tests/art005-coverage.test.tsx
-      - run: |
-          npm install --prefix "$RUNNER_TEMP/rem-tools" --no-audit --no-fund @electric-sql/pglite
-          ART004_PGLITE="$RUNNER_TEMP/rem-tools/node_modules/@electric-sql/pglite/dist/index.js" node scripts/check-aero-rem-migration.mjs
-      - run: npm run test:server-runtime
+      - name: Check canonical production and protected routes
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const canonical='https://www.aeropane.app';
+          const immutable='https://'+process.env.IMMUTABLE;
+          assert.match(immutable,/^https:\/\/perch-aero-pane-[a-z0-9]+-mml3\.vercel\.app$/);
+          const fetchBounded=(url)=>fetch(url,{redirect:'manual',signal:AbortSignal.timeout(12000)});
+          let routed=false;
+          for(let attempt=0;attempt<18;attempt++){
+            try {
+              const [site,build]=await Promise.all([fetchBounded(canonical+'/'),fetchBounded(immutable+'/')]);
+              if(site.ok&&build.ok&&await site.text()===await build.text()){
+                routed=true;
+                break;
+              }
+            } catch {}
+            await new Promise(resolve=>setTimeout(resolve,10000));
+          }
+          assert.ok(routed,'canonical has not switched to the immutable deployment');
+          const apex=await fetchBounded('https://aeropane.app/');
+          assert.equal(apex.status,308);
+          assert.equal(apex.headers.get('location'),canonical+'/');
+          const expected={'/':200,'/stats':200,'/dashboard':200,'/artwork':200,
+            '/api/session':401,'/api/session?pin=required':401,'/api/stats?days=30':401,'/api/aircraft':401,
+            '/api/enrichment?kind=aircraft&hex=abcdef':401,'/api/artwork':401,'/api/artwork-publish':401,
+            '/api/artwork-manage?requests=outstanding&page=2':401,'/api/artwork-manage?requests=fulfilled&page=0':401,
+            '/aircraft/aeropane_generic_narrowbody.webp':200};
+          const bodies=Object.fromEntries(await Promise.all(Object.entries(expected).map(async ([path,status])=>{
+            const r=await fetchBounded(canonical+path);
+            assert.equal(r.status,status,path);
+            console.log(path,r.status);
+            return [path,path.startsWith('/api')?null:await r.text()];
+          })));
+          const deployment=await fetchBounded(immutable+'/');
+          assert.equal(deployment.status,200);
+          assert.equal(await deployment.text(),bodies['/']);
+          for(const p of ['/stats','/dashboard','/artwork']) assert.equal(bodies[p],bodies['/'],p);
+          const bundle=bodies['/'].match(/<script\b[^>]*\bsrc="([^"]+\.js)"/)?.[1];
+          assert.ok(bundle,'canonical bundle');
+          console.log('Canonical shell matches the immutable deployment',bundle);
+          JS
+      - name: Verify the production PIN gate in Chromium
+        if: env.CHECK_PIN_UI == 'true'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aero-rem-chrome" --no-audit --no-fund playwright-core
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const { chromium }=await import(process.env.RUNNER_TEMP+'/aero-rem-chrome/node_modules/playwright-core/index.mjs');
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
+          try {
+            const page=await browser.newPage({viewport:{width:1024,height:768}});
+            const errors=[],lookups=[];
+            page.on('pageerror',error=>errors.push(error.message));
+            page.on('request',req=>{const path=new URL(req.url()).pathname;
+              if(['/api/aircraft','/api/enrichment'].includes(path))lookups.push(path);});
+            for (const path of ['/','/stats','/dashboard','/artwork']) {
+              await page.goto('https://www.aeropane.app'+path);
+              await page.getByRole('heading',{name:'Enter your PIN'}).waitFor({timeout:10000});
+              assert.equal(await page.locator('input[type=password]').count(),1,path);
+              console.log(path,'PIN gate verified');
+            }
+            assert.deepEqual(errors,[]);
+            assert.deepEqual(lookups,[]);
+          } finally { await browser.close(); }
+          JS
