@@ -15,11 +15,12 @@ export function settings(mode: 'read' | 'write', env = process.env) {
   if (mode === 'write' && (env.AERO_STATS_COLLECT !== 'true' || !secretPattern.test(dedup))) return;
   return {
     endpoint, apiKey, location, capability, dedup,
+    lowestRecord: env.AERO_STATS_LOWEST_RECORD === 'true',
     horizontalRecord: mode === 'write' && env.AERO_STATS_HORIZONTAL_RECORD === 'true',
   };
 }
 
-export async function rpc(config: NonNullable<ReturnType<typeof settings>>, action: 'ingest' | 'read', args: object) {
+export async function rpc(config: NonNullable<ReturnType<typeof settings>>, action: 'ingest' | 'read' | 'ingest_lowest' | 'read_lowest' | 'clear_lowest', args: object) {
   const response = await fetch(config.endpoint + '/rest/v1/rpc/aero_stats_' + action, {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(4000),
     headers: { apikey: config.apiKey, 'Content-Type': 'application/json' },

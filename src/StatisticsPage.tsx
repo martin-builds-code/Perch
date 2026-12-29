@@ -18,7 +18,7 @@ const visible = () => document.visibilityState !== 'hidden';
 const hourLabel = (hour: number) => String(hour).padStart(2, '0') + ':00';
 const amount = (n: number | null) => n === null ? '—' : count.format(n);
 
-function useStatistics(days: number) {
+function useStatistics(days: number, refreshKey: number) {
   const [result, setResult] = useState<Result>();
   useEffect(() => {
     let active: AbortController | undefined;
@@ -65,7 +65,7 @@ function useStatistics(days: number) {
       active?.abort();
       document.removeEventListener('visibilitychange', visibility);
     };
-  }, [days]);
+  }, [days, refreshKey]);
   return result;
 }
 
@@ -192,11 +192,51 @@ function Mix({ items }: { items: Ranking[] }) {
   </section>;
 }
 
+function LowestRecord({ data, onClear }: { data: Statistics; onClear: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const record = data.lowest;
+  return <section className="statistics-card">
+    <h2>Lowest recorded overhead flight {record && !confirm && <button type="button"
+      aria-label="Reset lowest overhead record" onClick={() => setConfirm(true)}>🗑</button>}</h2>
+    {record ? <>
+      <p>{record.flight ?? 'Unknown'} · {displayType(record.aircraft_type ?? 'Unknown')} · {record.operator ?? 'Unknown'}</p>
+      <p>Approx. {Math.round(record.height_ft)} ft ({Math.round(record.height_ft * 0.3048)} m) above ground · {localTime.format(new Date(record.observed))}</p>
+      <p>{record.basis === 'geometric' ? 'Geometric estimate using 50 m site elevation. Vertical reference differences can affect the result.' :
+        'Pressure-altitude estimate using 50 m site elevation. Local pressure can affect the result.'}</p>
+    </> : <p>No record yet</p>}
+    {confirm && <form onSubmit={async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const capability = new FormData(form).get('capability');
+      form.reset();
+      setBusy(true);
+      setError('');
+      try {
+        const response = await fetch('/api/stats', { method:'POST',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify({capability}) });
+        if (!response.ok) throw Error();
+        setConfirm(false);
+        onClear();
+      } catch { setError('Could not clear the record. Check the owner reset key and try again.'); }
+      finally { setBusy(false); }
+    }}>
+      <p>Clear current lowest-aircraft record?</p>
+      <label>Owner reset key <input name="capability" type="password" required autoComplete="off" /></label>{' '}
+      <button type="button" disabled={busy} onClick={() => { setConfirm(false); setError(''); }}>Cancel</button>{' '}
+      <button disabled={busy}>Clear</button>
+      {error && <p role="alert">{error}</p>}
+    </form>}
+  </section>;
+}
+
 export default function StatisticsPage({ view }: { view: '/stats' | '/dashboard' }) {
   const dashboard = view === '/dashboard';
   const [days, setDays] = useState(30);
   const [ascending, setAscending] = useState(false);
-  const latest = useStatistics(days);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const latest = useStatistics(days, refreshKey);
   const result = latest?.days === days ? latest : undefined;
   const data = result?.status === 'ready' ? result.data : undefined;
   const hasData = data && data.startedAt;
@@ -210,6 +250,7 @@ export default function StatisticsPage({ view }: { view: '/stats' | '/dashboard'
         <div><h1>{dashboard ? 'Dashboard' : 'Statistics'}</h1><p>Aircraft encounters · Europe/London</p></div>
         <DisplayNavigation current={view} />
       </header>
+      {data?.lowestEnabled && <LowestRecord data={data} onClear={() => setRefreshKey(n => n+1)} />}
       {hasData && <Totals data={data} />}
       {latest?.status === 'ready' && latest.data.startedAt && (
         <div className="statistics-toolbar">
