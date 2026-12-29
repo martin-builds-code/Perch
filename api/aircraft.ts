@@ -3,6 +3,7 @@ import { artworkProduction } from '../server/art003/identity.js';
 import { authorised } from '../server/auth.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { liveSnapshot } from '../server/service.js';
+import { settings } from '../server/statistics/backend.js';
 import { ProviderError } from '../server/provider.js';
 export default async function handler(
   req: IncomingMessage,
@@ -29,8 +30,9 @@ export default async function handler(
     const trial=routeTrial();
     const capture=artworkProduction() && process.env.AERO_ART003_CAPTURE_ENABLED==='true' &&
       /^[a-f0-9]{64}$/.test(process.env.AERO_ART003_CAPTURE_KEY??'');
+    const statistics = trial ? undefined : settings('write');
     let providerSnapshot=false;
-    const snapshot=await liveSnapshot(trial||capture?(source)=>{
+    const snapshot=await liveSnapshot(trial||capture||statistics?(source)=>{
       if(trial) res.setHeader('X-Aero-Position-Source',source);
       providerSnapshot=source==='provider';
     }:undefined);
@@ -39,6 +41,13 @@ export default async function handler(
         const {queueArtworkCapture}=await import('../server/art003/capture.js');
         queueArtworkCapture(snapshot);
       } catch { /* Artwork is optional. */ }
+    }
+    if (statistics && providerSnapshot) {
+      try {
+        const { queueStatistics } = await import('../server/statistics/capture.js');
+        queueStatistics(snapshot, statistics);
+      }
+      catch { /* Statistics are optional. */ }
     }
     res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
     res.statusCode = 200;

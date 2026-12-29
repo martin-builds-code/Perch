@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import handler from './api/aircraft';
 import enrichment from './api/enrichment';
 import session from './api/session';
+import stats from './api/stats';
 import routeReview from './api/route-review';
 import { artworkProduction } from './server/art003/identity';
 export default defineConfig(({ mode }) => ({
@@ -33,6 +34,7 @@ export default defineConfig(({ mode }) => ({
             routeReview(req, res);
             return;
           }
+          if (req.url?.split('?')[0] === '/api/stats') { void stats(req,res); return; }
           if (req.url?.split('?')[0] === '/api/session') {void session(req,res);return;}
           if (req.url?.split('?')[0] === '/api/enrichment') {
             void enrichment(req, res);
