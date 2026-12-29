@@ -59,16 +59,20 @@ try {
   assert.equal(second.items.length,25);
   assert.equal(new Set([...first.items,...second.items].map(item=>item.brand)).size,50);
   assert.equal((await page(false,2)).items.length,5);
+  await sql("select art003.redirect_demand('B789','XAA','B789','XAB','Fixture duplicate')");
+  const merged=await page(false,0);
+  assert.equal(merged.total,54);
+  assert.equal(merged.fulfilled,0);
   await db.exec(`insert into art003.assets values
     ('fixture-neutral',1,'B789','NEUTRAL','Boeing','787-9',true,'Synthetic','{}'),
-    ('fixture-xaa',1,'B789','XAA','Boeing','787-9',true,'Synthetic','{}')`);
+    ('fixture-xab',1,'B789','XAB','Boeing','787-9',true,'Synthetic','{}')`);
   const complete=await page(true,0);
   assert.equal(complete.fulfilled,1);
-  assert.equal(complete.outstanding,54);
-  assert.equal(complete.total,55);
-  assert.equal(complete.items[0].brand,'XAA');
-  assert.ok(!(await page(false,2)).items.some(item=>item.brand==='XAA'));
-  assert.ok(!(await sql('select art003.queue(100,false) as q'))[0].q.some(item=>item.brand==='XAA'));
+  assert.equal(complete.outstanding,53);
+  assert.equal(complete.total,54);
+  assert.equal(complete.items[0].brand,'XAB');
+  assert.ok(!(await page(false,2)).items.some(item=>item.brand==='XAB'));
+  assert.ok(!(await sql('select art003.queue(100,false) as q'))[0].q.some(item=>item.brand==='XAB'));
   console.log('Overhead write, reset scope, replay, aggregation, request pagination and fulfilment checks passed');
 } finally {
   await db.close();
