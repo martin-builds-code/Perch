@@ -75,7 +75,8 @@ begin
     from art003.groups g
     where not exists (select 1 from art003.request_corrections c
       where (c.visual_type,c.brand)=(g.visual_type,g.brand) and not c.reopened)
-
+      and not exists (select 1 from art003.demand_redirects d
+        where (d.visual_type,d.brand)=(g.visual_type,g.brand))
   ), request_page as (
     select visual_type,brand,encounters,missing,leased,override_reason,retry_after,first_seen
     from requests where (cardinality(missing)=0)=fulfilled
