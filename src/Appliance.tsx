@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import LiveApp from "./LiveApp";
 import { DEFAULT_QUIET, readQuiet, sleeping, validQuiet } from "./quietHours";
 import type { QuietHours } from "./quietHours";
-export default function Appliance({ children }: { children?: ReactNode } = {}) {
+export default function Appliance({ children, requirePin = false }: { children?: ReactNode; requirePin?: boolean } = {}) {
   const [auth, setAuth] = useState<"checking" | "yes" | "no" | "offline">(
     "checking",
   );
@@ -38,7 +38,7 @@ export default function Appliance({ children }: { children?: ReactNode } = {}) {
       abort = new AbortController();
       const timeout = setTimeout(() => abort?.abort(), 8000);
       try {
-        const r = await fetch("/api/session", {
+        const r = await fetch(requirePin ? "/api/session?pin=required" : "/api/session", {
           cache: "no-store",
           signal: abort.signal,
         });
@@ -96,7 +96,7 @@ export default function Appliance({ children }: { children?: ReactNode } = {}) {
       window.removeEventListener("online", resume);
       window.removeEventListener("aero-auth-required", denied);
     };
-  }, []);
+  }, [requirePin]);
   useEffect(() => {
     if (routeTrialUntil === undefined) return;
     const timer = setTimeout(

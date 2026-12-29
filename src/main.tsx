@@ -5,12 +5,16 @@ import LiveApp from './LiveApp';
 import Appliance from './Appliance';
 import { displayMode } from './mode';
 import './style.css';
+import './displayNavigation.css';
 const live =
   displayMode(
     window.location.search,
     import.meta.env.VITE_AERO_LIVE_ENABLED === 'true',
     import.meta.env.VITE_AERO_DEFAULT_LIVE === 'true',
   ) === 'live';
+const view = window.location.pathname.replace(/\/$/, '');
+const statisticsView = view === '/stats' || view === '/dashboard' ? view : null;
+const StatisticsPage = lazy(() => import('./StatisticsPage'));
 const reviewing =
   window.location.pathname.replace(/\/$/, '') === '/route-review';
 declare const __AERO_ART_PREVIEW__: boolean;
@@ -23,7 +27,13 @@ const ArtworkManagement = __AERO_ART_MANAGEMENT__ && /^\/artwork\/?$/.test(windo
   : null;
 const RouteReview = lazy(() => import('./RouteReview'));
 createRoot(document.getElementById('root')!).render(
-  ArtworkManagement ? (
+  statisticsView ? (
+    <Appliance requirePin>
+      <Suspense fallback={<p>Loading statistics…</p>}>
+        <StatisticsPage view={statisticsView} />
+      </Suspense>
+    </Appliance>
+  ) : ArtworkManagement ? (
     <Appliance>
       <Suspense fallback={<p>Loading artwork management…</p>}>
         <ArtworkManagement />

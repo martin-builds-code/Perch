@@ -1,0 +1,56 @@
+.display-navigation { position: relative; z-index: 5; }
+.brand-trigger {
+  position: relative;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.brand-trigger::before { content: ''; position: absolute; inset: -10px 0; }
+.brand-trigger:focus-visible, .display-menu a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.display-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 200px;
+  padding: 6px;
+  border: 1px solid #476174;
+  border-radius: 12px;
+  background: #112838;
+  box-shadow: 0 12px 28px #0007;
+}
+.display-menu[hidden] { display: none; }
+.display-menu a {
+  display: block;
+  padding: 11px 12px;
+  color: #fff8ed;
+  text-decoration: none;
+  font-size: 16px;
+  letter-spacing: normal;
+  border-radius: 7px;
+}
+.display-menu a[aria-current], .display-menu a:hover { color: var(--accent); background: #203c50; }
+.display { position: relative; }
+.display .navigation-floating { position: absolute; top: 38px; right: 20px; width: 116px; }
+@media (max-height: 650px) {
+  .display .navigation-floating { top: 31px; right: 16px; width: 108px; }
+}
+@media (min-height: 780px) {
+  .display .navigation-floating { top: 52px; right: 24px; }
+}
+.settings-corner { z-index: 6; }
+
+.aircraft-header { position: relative; z-index: 4; }

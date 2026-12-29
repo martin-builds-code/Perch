@@ -19,7 +19,7 @@ export default async function handler(
   res.setHeader("Vercel-CDN-Cache-Control", "no-store");
   res.setHeader("Content-Type", "application/json");
   if (req.method === "GET") {
-    if (authorised(req, res)) {
+    if (authorised(req, res, req.url?.split("?")[1] !== "pin=required")) {
       const trial = routeTrial();
       res.end(JSON.stringify({ authenticated: true, ...(trial ? { routeDiagnosticTrial: trial } : {}) }));
     }

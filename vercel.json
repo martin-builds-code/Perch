@@ -4,7 +4,9 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/route-review", "destination": "/index.html" },
-    { "source": "/artwork", "destination": "/index.html" }
+    { "source": "/artwork", "destination": "/index.html" },
+    { "source": "/stats", "destination": "/index.html" },
+    { "source": "/dashboard", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -27,6 +29,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "aero-stat-001": false,
       "aero-art-001-v1.3": false,
       "r05-adaptive-enrichment": false,
       "stage-3a-display-redesign": false,

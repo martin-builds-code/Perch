@@ -30,7 +30,7 @@ async function body(url: string, init: RequestInit, limit: number) {
   }
   return { bytes:Buffer.concat(parts), contentType:response.headers.get('content-type') };
 }
-export function invalidateCatalogue() { cache = undefined; }
+export function invalidateCatalogue() { cache = undefined; refresh = undefined; }
 
 export class PublisherAccessRevoked extends Error {}
 
@@ -48,19 +48,34 @@ export async function manageArtwork(operation: string, data: Record<string, unkn
 }
 type CatalogueEntry = {version: number; [key: string]: unknown};
 let cache: {expires:number; value: CatalogueEntry} | undefined;
+let refresh: Promise<CatalogueEntry> | undefined;
 export async function readCatalogue(known=0): Promise<CatalogueEntry> {
-  if (cache && Date.now()<cache.expires && cache.value.version>=known) {
-    return cache.value.version===known?{version:known}:cache.value;
+  if (!cache || Date.now()>=cache.expires || cache.value.version<known) {
+    if (!refresh) {
+      const previous=cache?.value;
+      const request=(async () => {
+        const {bytes}=await body(artworkEndpoint()+'/rest/v1/rpc/art003_catalogue_v2',{
+          method:'POST',headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
+          body:JSON.stringify({known:previous?.version ?? 0}),
+        },catalogueLimit);
+        const value=JSON.parse(bytes.toString('utf8')) as CatalogueEntry;
+        if (!Number.isSafeInteger(value.version) || value.version<1) throw Error('catalogue-invalid');
+        if (Array.isArray(value.entries)) return value;
+        if (previous && value.version===previous.version) return previous;
+        throw Error('catalogue-invalid');
+      })();
+      refresh=request;
+    }
+    const request=refresh;
+    try {
+      const value=await request;
+      if (refresh===request) cache={expires:Date.now()+maxAge,value};
+      return value.version===known?{version:known}:value;
+    } finally {
+      if (refresh===request) refresh=undefined;
+    }
   }
-  const {bytes}=await body(artworkEndpoint()+'/rest/v1/rpc/art003_catalogue_v2',{
-    method:'POST',headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
-    body:JSON.stringify({known}),
-  },catalogueLimit);
-  const value=JSON.parse(bytes.toString('utf8')) as CatalogueEntry;
-  if (!Number.isSafeInteger(value.version) || value.version<1 ||
-      (value.version!==known && !Array.isArray(value.entries))) throw Error('catalogue-invalid');
-  if (Array.isArray(value.entries)) cache={expires:Date.now()+maxAge,value};
-  return value;
+  return cache.value.version===known?{version:known}:cache.value;
 }
 export function artworkStorage() {
   return storageBridge(artworkEndpoint(),process.env.AERO_ART003_KEY!,storageGateway(),fetch,

@@ -13,6 +13,7 @@ import {
 import type { ArtworkManifest } from './artwork';
 import { AircraftArtwork } from './AircraftArtwork';
 import { placeMultiArtwork } from './artworkFit';
+import { DisplayNavigation } from './DisplayNavigation';
 
 const stateLabels = {
   available: 'Demo data available',
@@ -20,16 +21,6 @@ const stateLabels = {
   unavailable: 'Data unavailable',
   standby: 'No aircraft reported',
 };
-function Brand() {
-  return (
-    <div className="brand" aria-label="Aero Pane">
-      <span className="brand-symbol" aria-hidden="true">
-        A<span>·</span>P
-      </span>
-      <span>Aero Pane</span>
-    </div>
-  );
-}
 function Route({
   aircraft,
   composed,
@@ -231,7 +222,7 @@ function Primary({
               (aircraft.manufacturer ? 'Aircraft' : 'Unidentified aircraft')}
           </span>
         </h1>
-        <Brand />
+        <DisplayNavigation />
       </header>
       <article
         className={'primary ' + (delayed ? 'is-delayed' : '')}
@@ -387,6 +378,7 @@ export function Display({
         }
         data-scene={scene.id}
       >
+        {!scene.primary && <DisplayNavigation floating />}
         <div className="content">
           {scene.primary ? (
             <Primary
