@@ -4,6 +4,7 @@ import { catalogueManifest } from '../../src/catalogueManifest.js';
 import { parseDynamicCatalogue } from '../../src/dynamicArtwork.js';
 import type { Snapshot } from '../../src/liveTypes.js';
 import type { ArtworkManifest } from '../../src/artwork.js';
+import { lowestOverhead } from './lowest.js';
 import { statisticsRows } from './snapshot.js';
 
 import { rpc } from './backend.js';
@@ -20,7 +21,8 @@ export function queueStatistics(snapshot: Snapshot, config: NonNullable<ReturnTy
         manifest = parseDynamicCatalogue(await readCatalogue()) ?? catalogueManifest;
       } catch { /* Same bundled fallback used by the aircraft view. */ }
     }
-    return rpc(config, 'ingest', {
+    return rpc(config, config.lowestRecord ? 'ingest_lowest' : 'ingest', {
+      ...(config.lowestRecord ? { p_lowest: lowestOverhead(snapshot, manifest) } : {}),
       p_snapshot: new Date(snapshot.providerTimeMs).toISOString(),
       p_batch: statisticsRows(snapshot, manifest, config.dedup, config.location, config.horizontalRecord),
     }).catch(() => { retryAt = Date.now() + 60_000; });

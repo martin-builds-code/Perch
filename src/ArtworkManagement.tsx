@@ -64,6 +64,10 @@ function SightingDetails({ sighting }: { sighting?: Sighting | null }) {
 export default function ArtworkManagement() {
   const [catalogue,setCatalogue]=useState<Catalogue>();
   const [tab,setTab]=useState<'review'|'catalogue'|'queue'|'history'>('review');
+  const [requestPage,setRequestPage]=useState(0);
+  const [requestFilter,setRequestFilter]=useState<'outstanding'|'fulfilled'>('outstanding');
+  const [requests,setRequests]=useState<{outstanding:number; fulfilled:number; total:number; items:Group[]}>();
+  const [requestError,setRequestError]=useState(false);
   const [filter,setFilter]=useState('');
   const [page,setPage]=useState(0);
   const [selected,setSelected]=useState('');
@@ -87,6 +91,18 @@ export default function ArtworkManagement() {
     });
     return ()=>controller.abort();
   },[read]);
+  useEffect(()=>{
+    if (tab!=='queue') return;
+    const controller=new AbortController();
+    void fetch(endpoint+'?requests='+requestFilter+'&page='+requestPage, {cache:'no-store',signal:controller.signal})
+      .then(async response=>{
+        if (response.status===401) window.dispatchEvent(new Event('aero-auth-required'));
+        if (!response.ok) throw Error();
+        const result=await response.json();
+        if (!controller.signal.aborted) { setRequests(result); setRequestError(false); }
+      }).catch(()=>{if (!controller.signal.aborted) setRequestError(true);});
+    return ()=>controller.abort();
+  },[tab,requestFilter,requestPage,catalogue]);
   function confirm(action: Change) {setReason('');setChange(action);}
   async function refresh() {
     setBusy(true);
@@ -132,7 +148,7 @@ export default function ArtworkManagement() {
     <nav aria-label="Artwork management sections">
       <button aria-pressed={tab==='review'} onClick={()=>setTab('review')}>Awaiting review</button>
       <button aria-pressed={tab==='catalogue'} onClick={()=>setTab('catalogue')}>Catalogue</button>
-      <button aria-pressed={tab==='queue'} onClick={()=>setTab('queue')}>Requests {catalogue?.queue.length??''}</button>
+      <button aria-pressed={tab==='queue'} onClick={()=>setTab('queue')}>Requests</button>
       <button aria-pressed={tab==='history'} onClick={()=>setTab('history')}>History</button>
     </nav>
     {notice&&<p role="status">{notice}</p>}
@@ -258,10 +274,18 @@ export default function ArtworkManagement() {
     {catalogue&&tab==='queue'&&<section className="artwork-panel">
       <h2>Ranked requests</h2>
       <p>Owner overrides come first, then encounter frequency. An owner-requested replacement can have zero encounters.</p>
-      {!catalogue.queue.length&&<p>No outstanding artwork requests.</p>}
-      <ol>{catalogue.queue.map(g=><li key={g.visual_type+'/'+g.brand}>
+      {requestError && <p role="alert">Requests are unavailable. Refresh to try again.</p>}
+      {!requests && !requestError && <p>Loading requests…</p>}
+      {requests && <p>Outstanding {requests.outstanding} · Fulfilled {requests.fulfilled} · Total {requests.total}</p>}
+      <label>Status <select value={requestFilter} onChange={event=>{
+        setRequests(undefined); setRequestPage(0);
+        setRequestFilter(event.target.value as 'outstanding'|'fulfilled');
+      }}><option value="outstanding">Outstanding</option><option value="fulfilled">Fulfilled</option></select></label>
+      {requests && !requests.items.length && <p>No {requestFilter} requests on this page.</p>}
+      <ol>{requests?.items.map(g=><li key={g.visual_type+'/'+g.brand}>
         <h3>{g.visual_type} / {g.brand}</h3>
-        <p>{g.encounters} encounters · Missing {g.missing.join(' + ')}</p>
+        <p>{g.encounters} encounters · {g.missing.length ? 'Missing '+g.missing.join(' + ') : 'Fulfilled'}</p>
+        {requestFilter==='outstanding' && <>
         <p>{g.override_reason?'Priority override · '+g.override_reason:'Frequency order'}
           {g.leased?' · Claimed':''}
           {g.retry_after&&Date.parse(g.retry_after)>Date.now()?' · Retry after '+dateTime(g.retry_after):''}</p>
@@ -270,7 +294,11 @@ export default function ArtworkManagement() {
         <button onClick={()=>confirm({action:'priority',type:g.visual_type,brand:g.brand,enabled:!g.override_reason})}>
           {g.override_reason?'Restore frequency order':'Raise priority'}
         </button>
-      </li>)}</ol>
+      </>}</li>)}</ol>
+      <button disabled={requestPage===0} onClick={()=>{setRequests(undefined);setRequestPage(p=>p-1);}}>Previous</button>{' '}
+      <button disabled={!requests || (requestPage+1)*25>=requests[requestFilter]}
+        onClick={()=>{setRequests(undefined);setRequestPage(p=>p+1);}}>Next</button>
+
     </section>}
     {catalogue&&tab==='history'&&<>
       <section className="artwork-panel">

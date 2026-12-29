@@ -7,6 +7,9 @@ export type Daily = { day: string; count: number | null; sampledMinutes: number 
 export type Hourly = { hour: number; count: number | null; sampledMinutes: number | null };
 
 export interface Statistics {
+  lowestEnabled?: boolean;
+  lowest?: { observed: string; height_ft: number; basis: 'geometric' | 'barometric';
+    flight: string | null; aircraft_type: string | null; operator: string | null } | null;
   collecting: boolean;
   startedAt: string | null;
   lastSnapshot: string | null;

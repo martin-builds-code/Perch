@@ -34,6 +34,14 @@ export function invalidateCatalogue() { cache = undefined; refresh = undefined; 
 
 export class PublisherAccessRevoked extends Error {}
 
+export async function ownerRequests(fulfilled: boolean, page: number) {
+  const {bytes}=await body(artworkEndpoint()+'/rest/v1/rpc/art003_owner_requests', {
+    method:'POST', headers:{apikey:process.env.AERO_ART003_KEY!, 'Content-Type':'application/json'},
+    body:JSON.stringify({capability:storageGateway(), fulfilled, page}),
+  }, 64*1024);
+  return JSON.parse(bytes.toString('utf8'));
+}
+
 export async function manageArtwork(operation: string, data: Record<string, unknown> = {}, publisherDigest?: string) {
   const capability = storageGateway();
   const url=artworkEndpoint();

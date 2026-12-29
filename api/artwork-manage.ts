@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { authorised, sameOrigin } from '../server/auth.js';
-import { artworkEnabled, invalidateCatalogue, manageArtwork } from '../server/art003/backend.js';
+import { artworkEnabled, invalidateCatalogue, manageArtwork, ownerRequests } from '../server/art003/backend.js';
 import { assetId, brandCode, json, label, matches, privateResponse, readJson, revision, visualType } from '../server/art003/request.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
@@ -10,6 +10,14 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return json(res,404,{error:'not-found'});
   if (!authorised(req,res,false)) return;
   if (req.method==='GET') {
+    if (query.has('requests')) {
+      const filter=query.get('requests'), offset=query.get('page')??'0';
+      if ((filter!=='outstanding' && filter!=='fulfilled') || !/^\d{1,4}$/.test(offset) ||
+          [...query].some(([key])=>key!=='requests' && key!=='page') || [...query].length>2)
+        return json(res,400,{error:'invalid-page'});
+      try { return json(res,200,await ownerRequests(filter==='fulfilled', Number(offset))); }
+      catch { return json(res,503,{error:'artwork-unavailable'}); }
+    }
     const page=query.get('page')??'0';
     if (!/^\d{1,4}$/.test(page) || [...query].some(([key])=>key!=='page') || [...query].length>1)
       return json(res,400,{error:'invalid-page'});

@@ -30,6 +30,7 @@
   "git": {
     "deploymentEnabled": {
       "aero-stat-001": false,
+      "aero-rem-001": false,
       "aero-art-001-v1.3": false,
       "r05-adaptive-enrichment": false,
       "stage-3a-display-redesign": false,
