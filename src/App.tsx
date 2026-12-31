@@ -12,7 +12,7 @@ import {
 import type { ArtworkManifest } from './artwork';
 import { AircraftArtwork } from './AircraftArtwork';
 import { displayArtwork } from './displayArtwork';
-import { placeMultiArtwork } from './artworkFit';
+import { placeArtwork } from './artworkFit';
 import { DisplayNavigation } from './DisplayNavigation';
 
 const stateLabels = {
@@ -21,20 +21,14 @@ const stateLabels = {
   unavailable: 'Data unavailable',
   standby: 'No aircraft reported',
 };
-function Route({
-  aircraft,
-  composed,
-}: {
-  aircraft: Aircraft;
-  composed: boolean;
-}) {
+function Route({ aircraft }: { aircraft: Aircraft }) {
   const route = prominentRoute(aircraft);
   const element = useRef<HTMLDivElement>(null);
   const from = route?.from,
     to = route?.to;
   useEffect(() => {
     const root = element.current;
-    if (!composed || !root || !document.fonts) return;
+    if (!root || !document.fonts) return;
     let disposed = false;
     // Fit only genuinely wide three-letter combinations, using the loaded font.
     // No polling/render loop; route changes, font readiness and resize suffice.
@@ -61,7 +55,7 @@ function Route({
       window.removeEventListener('resize', fitCodes);
       root.style.removeProperty('--route-fitted-size');
     };
-  }, [composed, from, to]);
+  }, [from, to]);
   return route ? (
     <div ref={element} className="route" aria-label="Reported route">
       <div className="airport">
@@ -173,37 +167,25 @@ function Primary({
   const index = failure?.paths === paths ? failure.index : 0;
   const attempt = attempts[index];
   const asset = attempt?.asset ?? placeholderLayout;
-  const frame = asset.frame ?? asset;
   const ref = useRef<HTMLDivElement>(null);
-  const fitted = catalogue && multiple;
-  const callsign = fitted ? aircraft.callsign?.trim() : undefined;
+  const upperCallsign = catalogue && multiple;
+  const callsign = upperCallsign ? aircraft.callsign?.trim() : undefined;
   const route = prominentRoute(aircraft);
   useLayoutEffect(() => {
     const card = ref.current;
-    if (!fitted || !card) return;
-    const fit = () => placeMultiArtwork(card, asset);
+    if (!card) return;
+    const fit = () => placeArtwork(card, asset, multiple);
     fit();
+    if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(fit);
     observer.observe(card);
-    for (const box of card.querySelectorAll('.airport, .route-connection, .primary-history, .primary-callsign, .details'))
-      observer.observe(box);
+    const selector = multiple
+      ? '.airport, .route-connection, .primary-history, .primary-callsign, .details'
+      : '.illustration-zone';
+    for (const box of card.querySelectorAll(selector)) observer.observe(box);
     return () => observer.disconnect();
-  }, [fitted, asset, callsign, route?.from, route?.to, route?.fromName, route?.toName,
+  }, [asset, multiple, callsign, route?.from, route?.to, route?.fromName, route?.toName,
     aircraft.routeHistorical, aircraft.operator, aircraft.direction]);
-  // The accepted single-aircraft profiles stay in use outside the fitted layout.
-  const composition = asset.placement;
-  const placement =
-    composition
-      ? ({
-          '--regular-art-width': `${composition.regular.width}px`,
-          '--regular-art-left': `${composition.regular.left}px`,
-          '--regular-art-top': `${composition.regular.top}px`,
-          '--compact-art-width': `${composition.compact.width}px`,
-          '--compact-art-left': `${composition.compact.left}px`,
-          '--compact-art-top': `${composition.compact.top}px`,
-          '--art-ratio': frame.height / frame.width,
-        } as CSSProperties)
-      : undefined;
   return (
     <section
       className="primary-presentation"
@@ -235,19 +217,9 @@ function Primary({
         className={'primary ' + (delayed ? 'is-delayed' : '')}
         aria-label="Primary aircraft"
       >
-        <div
-          className={
-            'aircraft-card ' +
-            (prominentRoute(aircraft) ? 'has-route' : 'no-route') +
-            (composition ? ' composed-artwork' : '') +
-            (catalogue ? ' catalogue-composition' : '') +
-            (fitted ? ' fitted-artwork' : '')
-          }
-          style={placement}
-          ref={ref}
-        >
+        <div className={`aircraft-card${upperCallsign ? ' fitted-artwork' : ''}`} ref={ref}>
           <div className="flight-info">
-            <Route aircraft={aircraft} composed={!!composition} />
+            <Route aircraft={aircraft} />
           </div>
           {callsign && (
             <dl className="primary-callsign">
@@ -255,11 +227,13 @@ function Primary({
               <dd title={callsign}>{callsign}</dd>
             </dl>
           )}
-          <AircraftArtwork attempt={attempt} onError={() => {
-            setFailure(previous => previous?.paths === paths && previous.index > index
-              ? previous : { paths, index: index + 1 });
-          }} />
-          <Details aircraft={aircraft} upperCallsign={fitted} manifest={manifest} />
+          <div className="illustration-zone">
+            <AircraftArtwork attempt={attempt} onError={() => {
+              setFailure(previous => previous?.paths === paths && previous.index > index
+                ? previous : { paths, index: index + 1 });
+            }} />
+          </div>
+          <Details aircraft={aircraft} upperCallsign={upperCallsign} manifest={manifest} />
         </div>
         <Measurements aircraft={aircraft} />
       </article>

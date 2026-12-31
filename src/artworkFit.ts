@@ -65,10 +65,32 @@ export function fitArtwork(
   return undefined;
 }
 
-export function placeMultiArtwork(card: HTMLElement, asset: ArtworkAsset) {
-  const outline = card.getBoundingClientRect();
+export function placeArtwork(card: HTMLElement, asset: ArtworkAsset, multiple: boolean) {
   const stage = card.querySelector<HTMLElement>('.artwork-stage');
-  if (!stage || outline.width === 0 || outline.height === 0) return;
+  if (!stage) return;
+  const frame = asset.frame ?? asset;
+  const fit = multiple
+    ? fitCompactArtwork(card, asset)
+    : fitSingleArtwork(card.querySelector('.illustration-zone')?.getBoundingClientRect(), asset);
+  stage.style.setProperty('--fit-width', `${fit?.width ?? 0}px`);
+  stage.style.setProperty('--fit-height', `${(fit?.width ?? 0) * frame.height / frame.width}px`);
+  stage.style.setProperty('--fit-left', `${fit?.left ?? 0}px`);
+  stage.style.setProperty('--fit-top', `${fit?.top ?? 0}px`);
+}
+
+function fitSingleArtwork(zone: DOMRect | undefined, asset: ArtworkAsset) {
+  if (!zone) return undefined;
+  // Leave equal breathing room on all sides of the visible frame.
+  const inset = Math.max(12, zone.width * 0.07);
+  return fitArtwork(asset, {
+    left: inset, right: zone.width - inset,
+    top: 8, bottom: zone.height - 8,
+  }, []);
+}
+
+function fitCompactArtwork(card: HTMLElement, asset: ArtworkAsset) {
+  const outline = card.getBoundingClientRect();
+  if (outline.width === 0 || outline.height === 0) return;
   const relative = (box: DOMRect, margin: number): Rectangle => ({
     left: box.left - outline.left - margin, right: box.right - outline.left + margin,
     top: box.top - outline.top - margin, bottom: box.bottom - outline.top + margin,
@@ -84,8 +106,5 @@ export function placeMultiArtwork(card: HTMLElement, asset: ArtworkAsset) {
     region.top = reserve.getBoundingClientRect().bottom - outline.top + 8;
   const obstacles = [...card.querySelectorAll('.airport, .route-connection, .primary-history'),
     ...(route && reserve ? [reserve] : [])].map(element => relative(element.getBoundingClientRect(), 8));
-  const fit = fitArtwork(asset, region, obstacles);
-  stage.style.setProperty('--fit-width', fit ? `${fit.width}px` : '0px');
-  stage.style.setProperty('--fit-left', `${fit?.left ?? 0}px`);
-  stage.style.setProperty('--fit-top', `${fit?.top ?? 0}px`);
+  return fitArtwork(asset, region, obstacles);
 }
