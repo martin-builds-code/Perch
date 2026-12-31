@@ -101,7 +101,7 @@ for (const [maker, model, code, expected] of [
     assert.equal(artworkFor(aircraft)?.id, expected);
     assert.equal(aircraftName(aircraft), maker + ' ' + model);
   });
-test('missing and incomplete identification always receive the generic placeholder', () => {
+test('missing and incomplete identification display neutral artwork while preserving catalogue behavior', () => {
   for (const partial of [
     { manufacturer: null, model: null, typeCode: null },
     { manufacturer: 'ALPI', model: null, typeCode: undefined },
@@ -112,7 +112,8 @@ test('missing and incomplete identification always receive the generic placehold
     const html = renderToStaticMarkup(
       <Display scene={{ ...scenes[0], primary: aircraft }} />,
     );
-    assert.match(html, /aeropane_generic_narrowbody.webp/);
+    assert.match(html, /data-artwork="placeholder"/);
+    assert.doesNotMatch(html, /aeropane_generic_narrowbody.webp/);
     assert.doesNotMatch(html, /Illustration unavailable/);
   }
 });
@@ -195,7 +196,8 @@ test('multi-aircraft composition stays prominent with and without route metadata
   }
 });
 test('clouds are never rendered; the same aircraft viewport is used in both layouts', () => {
-  for (const primary of [a380, fleet[0]]) {
+  const unmappedJet = { ...fleet[0], manufacturer: 'Boeing', model: '777-200ER', typeCode: 'B772' };
+  for (const primary of [a380, unmappedJet]) {
     const asset = artworkFor(primary)!;
     const frame = asset.frame ?? asset;
     const layers = [[], [fleet[3]]].map(secondary => {

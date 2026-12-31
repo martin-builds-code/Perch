@@ -4,7 +4,6 @@ import type { Aircraft, Scene } from './simulation';
 import { altitude, distance, offsetFor, sceneAt, scenes } from './simulation';
 import {
   aircraftName,
-  artworkFor,
   artworkManifest,
   aircraftAirline,
   prominentRoute,
@@ -12,6 +11,7 @@ import {
 } from './artwork';
 import type { ArtworkManifest } from './artwork';
 import { AircraftArtwork } from './AircraftArtwork';
+import { displayArtwork } from './displayArtwork';
 import { placeMultiArtwork } from './artworkFit';
 import { DisplayNavigation } from './DisplayNavigation';
 
@@ -165,15 +165,22 @@ function Primary({
   multiple: boolean;
 }) {
   const name = aircraftName(aircraft);
-  const asset = artworkFor(aircraft, manifest, catalogue);
-  const frame = asset?.frame ?? asset;
+  const { attempts, placeholderLayout } = displayArtwork(aircraft, manifest, catalogue);
+  // Catalogue refreshes that return the same URLs preserve the current attempt.
+  // A new revision resets the sequence without retrying any failed URL in place.
+  const paths = JSON.stringify(attempts.map(attempt => attempt.url));
+  const [failure, setFailure] = useState<{ paths: string; index: number }>();
+  const index = failure?.paths === paths ? failure.index : 0;
+  const attempt = attempts[index];
+  const asset = attempt?.asset ?? placeholderLayout;
+  const frame = asset.frame ?? asset;
   const ref = useRef<HTMLDivElement>(null);
   const fitted = catalogue && multiple;
   const callsign = fitted ? aircraft.callsign?.trim() : undefined;
   const route = prominentRoute(aircraft);
   useLayoutEffect(() => {
     const card = ref.current;
-    if (!fitted || !card || !asset) return;
+    if (!fitted || !card) return;
     const fit = () => placeMultiArtwork(card, asset);
     fit();
     const observer = new ResizeObserver(fit);
@@ -184,9 +191,9 @@ function Primary({
   }, [fitted, asset, callsign, route?.from, route?.to, route?.fromName, route?.toName,
     aircraft.routeHistorical, aircraft.operator, aircraft.direction]);
   // The accepted single-aircraft profiles stay in use outside the fitted layout.
-  const composition = asset?.placement;
+  const composition = asset.placement;
   const placement =
-    composition && frame
+    composition
       ? ({
           '--regular-art-width': `${composition.regular.width}px`,
           '--regular-art-left': `${composition.regular.left}px`,
@@ -248,7 +255,10 @@ function Primary({
               <dd title={callsign}>{callsign}</dd>
             </dl>
           )}
-          <AircraftArtwork asset={asset} />
+          <AircraftArtwork attempt={attempt} onError={() => {
+            setFailure(previous => previous?.paths === paths && previous.index > index
+              ? previous : { paths, index: index + 1 });
+          }} />
           <Details aircraft={aircraft} upperCallsign={fitted} manifest={manifest} />
         </div>
         <Measurements aircraft={aircraft} />
