@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Aircraft positioning fixture</title>
+<div id="root"></div>
+<script type="module">
+  import { createElement } from 'react';
+  import { createRoot } from 'react-dom/client';
+  import { Display } from '/src/App.tsx';
+  import { catalogueManifest } from '/src/catalogueManifest.ts';
+  import { fleet, scenes } from '/src/simulation.ts';
+  import '/src/style.css';
+  import '/src/displayNavigation.css';
+
+  const query = new URLSearchParams(location.search);
+  const variant = query.get('art') ?? 'a320-ezy';
+  const source = variant === 'widebody' ? 'airbus-a380-800' : variant;
+  const asset = catalogueManifest.aircraft.find(item => item.id === source);
+  const typeCode = variant === 'widebody' || variant === 'fallback' ? 'B789'
+    : variant === 'unknown' ? null : variant.includes('a21n') ? 'A21N' : 'A320';
+  const route = query.get('route');
+  const primary = {
+    ...fleet[0], typeCode,
+    manufacturer: typeCode === 'B789' ? 'Boeing' : typeCode ? 'Airbus' : null,
+    model: typeCode === 'B789' ? '787-9' : typeCode,
+    callsign: 'TST123',
+    operator: query.has('long') ? 'Northern Isles Regional Air Services Demonstration Operator' : 'Fixture Airways',
+    origin: route === 'none' ? null : { code: 'EGLL', iata: 'LHR',
+      name: route === 'long' ? 'London Heathrow International Airport Terminal' : 'Heathrow' },
+    destination: route === 'none' ? null : { code: 'KJFK', iata: 'JFK',
+      name: route === 'long' ? 'John Fitzgerald Kennedy International Airport' : 'New York' },
+    routeHistorical: query.has('historical'),
+  };
+  const manifest = {
+    ...catalogueManifest, dynamic: true,
+    aircraft: asset ? [{ ...asset, brandCode: undefined, typeCodes: [typeCode] }] : [],
+  };
+  const scene = { ...scenes[0], primary, secondary: query.has('multi') ? [fleet[3]] : [] };
+  createRoot(document.getElementById('root')).render(createElement(Display, { scene, manifest, catalogue: true, live: true }));
+</script>
+</html>

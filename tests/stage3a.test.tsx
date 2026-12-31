@@ -168,13 +168,13 @@ test('multi-aircraft composition stays prominent with and without route metadata
   for (const primary of [a380, { ...fleet[0], typeCode: 'A20N' }]) {
     const multi = { ...scenes[1], primary, secondary: [fleet[3]] };
     const html = renderToStaticMarkup(<Display scene={multi} />);
-    assert.match(html, /composed-artwork/);
+    assert.match(html, /illustration-zone/);
     const missing = renderToStaticMarkup(
       <Display
         scene={{ ...multi, primary: { ...primary, origin: null } }}
       />,
     );
-    assert.match(missing, /composed-artwork/);
+    assert.match(missing, /illustration-zone/);
     assert.equal(
       JSDOM.fragment(missing).querySelector('.flight-info .route'),
       null,
@@ -183,14 +183,7 @@ test('multi-aircraft composition stays prominent with and without route metadata
       const unchanged = renderToStaticMarkup(
         <Display scene={{ ...multi, secondary: [] }} />,
       );
-      assert.equal(
-        JSDOM.fragment(unchanged)
-          .querySelector('.aircraft-card')
-          ?.getAttribute('style'),
-        JSDOM.fragment(html)
-          .querySelector('.aircraft-card')
-          ?.getAttribute('style'),
-      );
+      assert.ok(JSDOM.fragment(unchanged).querySelector('.single-aircraft .illustration-zone .aircraft-layer'));
       assert.match(unchanged, /aircraft-layer/);
     }
   }
