@@ -30,7 +30,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   catch { return json(res,400,{error:'invalid-request'}); }
   const {action,reason,id,type,brand,family,enabled}=data;
   const review = action==='approve' || action==='review-reject' || action==='correct-identity';
-  if (!review && !label(reason,240)) return json(res,400,{error:'reason-required'});
+  if (action!=='cancel-request' && !review && !label(reason,240)) return json(res,400,{error:'reason-required'});
   if (review) {
     const {category,nextType,nextBrand}=data;
     if (reason!==undefined && reason!=='' && !label(reason,160) ||
@@ -43,6 +43,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return json(res,400,{error:'invalid-correction'});
   } else if (action==='disable' || action==='reject' || action==='replace') {
     if (!matches(id,assetId)||!revision(data.revision)) return json(res,400,{error:'invalid-revision'});
+  } else if (action==='cancel-request') {
+    if (!matches(type,visualType) || !matches(brand,brandCode) || !Number.isInteger(data.generation) ||
+        Number(data.generation)<0 || Number(data.generation)>999999999)
+      return json(res,400,{error:'invalid-group'});
   } else if (action==='priority') {
     if (!matches(type,visualType)||!matches(brand,brandCode)||typeof enabled!=='boolean')
       return json(res,400,{error:'invalid-group'});
@@ -60,9 +64,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return json(res,400,{error:'unsupported-operation'});
   }
   try {
-    const result=await manageArtwork(action,data);
+    const result=await manageArtwork(action,action==='cancel-request' ? {type,brand,generation:data.generation} : data);
     if (result.error) return json(res,409,result);
-    invalidateCatalogue();
+    if (action!=='cancel-request') invalidateCatalogue();
     json(res,200,result);
   } catch { json(res,503,{error:'artwork-unavailable'}); }
 }

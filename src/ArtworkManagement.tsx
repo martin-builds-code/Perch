@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import './artworkManagement.css';
+import { ArtworkRequestShare, artworkRequestText } from './ArtworkRequestShare';
 import type { ArtworkOperatorAlias } from './artwork';
 
 type Sighting = {at: string; callsign: string | null; type: string; model: string | null;
@@ -12,7 +13,7 @@ type Entry = {
 };
 type Group = {
   visual_type: string; brand: string; encounters: number; missing: string[];
-  override_reason: string | null; retry_after: string | null; leased: boolean;
+  override_reason: string | null; retry_after: string | null; leased: boolean; generation: number;
 };
 type Catalogue = {
   assets: Entry[];
@@ -37,6 +38,8 @@ const errors: Record<string,string> = {
   'unsupported-replacement': 'This fallback image has no aircraft-type request group.',
   'invalid-correction': 'Choose a different compatible aircraft or artwork brand code.',
   'invalid-feedback': 'Choose a reason and keep notes under 160 characters.',
+  'request-changed': 'This request is no longer outstanding or has changed. Check the updated queue.',
+  'request-claimed': 'This request has active artwork work. Try again after the claim ends.',
   'group-missing': 'The request group no longer exists.',
   'operator-alias-conflict': 'An overlapping identifier is assigned a different brand for this aircraft type.',
   'artwork-unavailable': 'The isolated artwork database is unavailable. Try again when it is online.',
@@ -68,6 +71,7 @@ export default function ArtworkManagement() {
   const [requestFilter,setRequestFilter]=useState<'outstanding'|'fulfilled'>('outstanding');
   const [requests,setRequests]=useState<{outstanding:number; fulfilled:number; total:number; items:Group[]}>();
   const [requestError,setRequestError]=useState(false);
+  const [requestRefresh,setRequestRefresh]=useState(0);
   const [filter,setFilter]=useState('');
   const [page,setPage]=useState(0);
   const [selected,setSelected]=useState('');
@@ -102,7 +106,7 @@ export default function ArtworkManagement() {
         if (!controller.signal.aborted) { setRequests(result); setRequestError(false); }
       }).catch(()=>{if (!controller.signal.aborted) setRequestError(true);});
     return ()=>controller.abort();
-  },[tab,requestFilter,requestPage,catalogue]);
+  },[tab,requestFilter,requestPage,catalogue,requestRefresh]);
   function confirm(action: Change) {setReason('');setChange(action);}
   async function refresh() {
     setBusy(true);
@@ -115,8 +119,9 @@ export default function ArtworkManagement() {
     e.preventDefault();
     if (!change || busy) return;
     const form=new FormData(e.currentTarget as HTMLFormElement);
+    const deletion=change.action==='cancel-request';
     const review=reviewActions.includes(change.action);
-    if (!review && !reason.trim()) return;
+    if (!deletion && !review && !reason.trim()) return;
     const category=form.get('category');
     const correction=change.action==='correct-identity' ? {
       nextType:String(form.get('nextType')).trim().toUpperCase(),nextBrand:String(form.get('nextBrand')).trim().toUpperCase(),
@@ -128,8 +133,18 @@ export default function ArtworkManagement() {
         body:JSON.stringify({...change,...correction,...(category ? {category} : {}),reason:reason.trim()})});
       if (response.status===401) window.dispatchEvent(new Event('aero-auth-required'));
       const result=await response.json();
+      if (deletion && (response.ok || response.status===409)) {
+        setChange(undefined);
+        setRequests(undefined);
+        setRequestPage(0);
+        setRequestRefresh(value=>value+1);
+      }
       if (!response.ok) throw Error(errors[result.error]??'The change could not be saved.');
       setChange(undefined);
+      if (deletion) {
+        setNotice('Request deleted. A later qualifying sighting can bring it back.');
+        return;
+      }
       try { await read(); setNotice('Change saved.'); }
       catch {setNotice('Change saved. Refresh to see the updated catalogue.');}
     } catch (error) { setNotice((error as Error).message); }
@@ -154,9 +169,10 @@ export default function ArtworkManagement() {
     {notice&&<p role="status">{notice}</p>}
     {!catalogue&&!notice&&<p>Loading artwork…</p>}
     {change&&<form className="artwork-panel" onSubmit={submit}>
-      <h2 ref={confirmation} tabIndex={-1}>{change.action==='approve'?'Approve this revision':change.action==='review-reject'?'Reject this illustration':change.action==='correct-identity'?'Correct request identity':change.action==='replace'?'Request replacement':change.action==='priority'?
+      <h2 ref={confirmation} tabIndex={-1}>{change.action==='cancel-request'?'Delete this request':change.action==='approve'?'Approve this revision':change.action==='review-reject'?'Reject this illustration':change.action==='correct-identity'?'Correct request identity':change.action==='replace'?'Request replacement':change.action==='priority'?
         change.enabled?'Raise request priority':'Restore frequency order':change.action==='operator-alias'?'Review operator artwork alias':String(change.action).replace(/^./,c=>c.toUpperCase())}</h2>
       <p>{String(change.id??[change.type,change.identifier,change.brand??change.family].filter(Boolean).join(' / '))}</p>
+      {change.action==='cancel-request'&&<p>This removes the request from the active queue. A later qualifying sighting can bring it back.</p>}
       {change.action==='replace'&&<p>The current revision stays visible until a replacement is published.</p>}
       {['disable','reject'].includes(change.action)&&
         <p>The selected revision will leave the display. Its files and decision will remain in history.</p>}
@@ -168,13 +184,13 @@ export default function ArtworkManagement() {
         <label>Correct aircraft type<input name="nextType" defaultValue={String(change.type??'')} pattern="[A-Za-z][A-Za-z0-9]{1,3}" maxLength={4} required/></label>
         <label>Correct artwork brand<input name="nextBrand" defaultValue={String(change.brand??'')} pattern="[A-Za-z]{3}|[Nn][Ww][Aa][Aa]|[Nn][Ee][Uu][Tt][Rr][Aa][Ll]|[Aa][Ii][Rr][Bb][Uu][Ss]" maxLength={7} required/></label>
       </>}
-      {reviewActions.includes(change.action) ? change.action!=='approve'&&<>
+      {change.action==='cancel-request' ? null : reviewActions.includes(change.action) ? change.action!=='approve'&&<>
         <label htmlFor="artwork-review-category">Reason</label><select id="artwork-review-category" name="category"><option value="">Optional</option>{Object.entries(reasons).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
         <label>Artwork feedback (optional)<input value={reason} maxLength={160} onChange={e=>setReason(e.target.value)}/></label>
         <p>Include only details relevant to the replacement artwork.</p>
       </> : <label>Reason<input value={reason} maxLength={240} required onChange={e=>setReason(e.target.value)}/></label>}
       <div className="artwork-actions">
-        <button disabled={busy} type="submit">Confirm change</button>
+        <button disabled={busy} type="submit">{change.action==='cancel-request' ? 'Delete request' : 'Confirm change'}</button>
         <button disabled={busy} type="button" onClick={()=>setChange(undefined)}>Cancel</button>
       </div>
     </form>}
@@ -274,6 +290,7 @@ export default function ArtworkManagement() {
     {catalogue&&tab==='queue'&&<section className="artwork-panel">
       <h2>Ranked requests</h2>
       <p>Owner overrides come first, then encounter frequency. An owner-requested replacement can have zero encounters.</p>
+      {requestFilter==='outstanding' && <p>To hand off a request, choose Faffbot in the share sheet or copy the text, then send it there.</p>}
       {requestError && <p role="alert">Requests are unavailable. Refresh to try again.</p>}
       {!requests && !requestError && <p>Loading requests…</p>}
       {requests && <p>Outstanding {requests.outstanding} · Fulfilled {requests.fulfilled} · Total {requests.total}</p>}
@@ -290,6 +307,12 @@ export default function ArtworkManagement() {
           {g.leased?' · Claimed':''}
           {g.retry_after&&Date.parse(g.retry_after)>Date.now()?' · Retry after '+dateTime(g.retry_after):''}</p>
         <SightingDetails sighting={catalogue.sightings?.[g.visual_type+'/'+g.brand]}/>
+        <div className="artwork-actions">
+          <ArtworkRequestShare text={artworkRequestText(g.visual_type,g.brand,g.missing)}/>
+          <button disabled={g.leased || !Number.isInteger(g.generation) || busy} onClick={()=>confirm({
+            action:'cancel-request',type:g.visual_type,brand:g.brand,generation:g.generation,
+          })}>Delete request</button>
+        </div>
         <button onClick={()=>confirm({action:'correct-identity',type:g.visual_type,brand:g.brand})}>Correct identity</button>{' '}
         <button onClick={()=>confirm({action:'priority',type:g.visual_type,brand:g.brand,enabled:!g.override_reason})}>
           {g.override_reason?'Restore frequency order':'Raise priority'}

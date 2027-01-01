@@ -32,6 +32,7 @@ test('ART-004 owner operations require a PIN session and same-origin request',as
     const cookie='__Host-aero='+signSession(authConfig(),Date.now());
     const send=(body: unknown,headers: Record<string,string>={})=>http(path,{method:'POST',
       headers:{'Content-Type':'application/json',Origin:base,...headers},body:JSON.stringify(body)});
+    const cancel={action:'cancel-request',type:'B763',brand:'UAL',generation:0};
     const approve={action:'approve',id:'a319-sht',revision:2};
     assert.equal((await http(path)).status,401);
     assert.equal((await send(approve,{Authorization:'Bearer '+'a'.repeat(64)})).status,401);
@@ -39,10 +40,15 @@ test('ART-004 owner operations require a PIN session and same-origin request',as
     assert.equal((await send({...approve,revision:0},{Cookie:cookie})).status,400);
     assert.equal((await send({...approve,action:'review-reject',category:'unrecognized'},{Cookie:cookie})).status,400);
     assert.equal((await send({action:'correct-identity',type:'A319',brand:'SHT',nextType:'B788'},{Cookie:cookie})).status,400);
+    assert.equal((await send(cancel)).status,401);
+    assert.equal((await send(cancel,{Cookie:cookie,Origin:'https://invalid.example'})).status,403);
+    assert.equal((await send({...cancel,generation:-1},{Cookie:cookie})).status,400);
+    assert.equal((await send({...cancel,type:'B763/UAL'},{Cookie:cookie})).status,400);
     assert.deepEqual(operations,[]);
     assert.equal((await send(approve,{Cookie:cookie})).status,200);
     assert.equal((await send({action:'correct-identity',type:'A319',brand:'SHT',nextType:'B788',nextBrand:'TOM'},{Cookie:cookie})).status,200);
-    assert.deepEqual(operations,['approve','correct-identity']);
+    assert.equal((await send(cancel,{Cookie:cookie})).status,200);
+    assert.deepEqual(operations,['approve','correct-identity','cancel-request']);
   } finally {
     globalThis.fetch=http;
     server.close();
